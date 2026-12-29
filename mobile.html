@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<title>SENTINEL — Mobile</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0a0e14;--panel:#111820;--card:#161e28;--hover:#1c2634;
+  --border:#1e2a38;--border-a:#2a3a50;
+  --txt:#dce4ec;--txt2:#7a8a9c;--txt3:#4a5a6c;
+  --accent:#00d4aa;--accent-d:#00a888;--accent-g:rgba(0,212,170,.15);
+  --danger:#ff4757;--danger-g:rgba(255,71,87,.15);
+  --warn:#ffa502;--warn-g:rgba(255,165,2,.12);
+  --mono:'Consolas','Monaco','Courier New',monospace;
+  --ui:system-ui,-apple-system,'Segoe UI',sans-serif;
+  --safe-b:env(safe-area-inset-bottom,0px);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;touch-action:manipulation}
+body{font-family:var(--ui);background:var(--bg);color:var(--txt);font-size:14px;line-height:1.4;-webkit-tap-highlight-color:transparent}
+
+/* ── Status bar ── */
+.status-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:8px 16px;padding-top:calc(8px + env(safe-area-inset-top,0px));
+  background:var(--panel);border-bottom:1px solid var(--border);
+  position:relative;z-index:100;
+}
+.sb-left{display:flex;align-items:center;gap:8px}
+.sb-logo{font-family:var(--mono);font-weight:700;font-size:14px;color:var(--accent);letter-spacing:2px}
+.sb-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.sb-right{font-family:var(--mono);font-size:11px;color:var(--txt2)}
+.sb-status{font-size:9px;color:var(--accent);background:var(--accent-g);padding:2px 6px;border-radius:4px;text-transform:uppercase;letter-spacing:.5px}
+
+/* ── Bottom tabs ── */
+.bottom-tabs{
+  display:flex;
+  background:var(--panel);border-top:1px solid var(--border);
+  padding-bottom:var(--safe-b);
+  position:relative;z-index:100;
+}
+.tab-btn{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;
+  padding:8px 0;background:none;border:none;color:var(--txt3);
+  font-size:9px;font-family:var(--ui);cursor:pointer;
+  text-transform:uppercase;letter-spacing:.3px;
+  transition:color .15s;position:relative;
+}
+.tab-btn .tab-icon{font-size:18px}
+.tab-btn.active{color:var(--accent)}
+.tab-btn.active::before{content:'';position:absolute;top:0;left:20%;right:20%;height:2px;background:var(--accent);border-radius:0 0 2px 2px}
+.tab-btn .tab-badge{
+  position:absolute;top:4px;right:calc(50% - 16px);
+  background:var(--danger);color:#fff;font-size:8px;font-weight:700;
+  min-width:14px;height:14px;border-radius:7px;
+  display:flex;align-items:center;justify-content:center;
+  padding:0 3px;font-family:var(--mono);
+}
+
+/* ── Page container ── */
+.pages{flex:1;position:relative;overflow:hidden}
+.page{position:absolute;inset:0;display:none;overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.page::-webkit-scrollbar{display:none}
+.page.active{display:block}
+.app{display:flex;flex-direction:column;height:100%}
+
+/* ── Shared components ── */
+.section-title{font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--txt2);font-weight:600;padding:12px 16px 8px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;margin:0 12px 8px;overflow:hidden}
+.card-header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--border)}
+.card-header h3{font-size:12px;font-weight:600}
+.chip{padding:3px 8px;border-radius:6px;font-size:10px;font-weight:600;display:inline-flex;align-items:center;gap:4px}
+.chip.accent{background:var(--accent-g);color:var(--accent)}
+.chip.danger{background:var(--danger-g);color:var(--danger)}
+.chip.warn{background:var(--warn-g);color:var(--warn)}
+.pill-row{display:flex;gap:6px;padding:8px 12px;overflow-x:auto;scrollbar-width:none}
+.pill-row::-webkit-scrollbar{display:none}
+.pill{background:var(--card);border:1px solid var(--border);color:var(--txt2);padding:6px 14px;border-radius:20px;font-size:11px;white-space:nowrap;cursor:pointer;font-family:var(--ui);transition:all .15s}
+.pill.active{background:var(--accent-g);border-color:var(--accent-d);color:var(--accent)}
+.search-bar{
+  margin:8px 12px;background:var(--card);border:1px solid var(--border);border-radius:10px;
+  padding:10px 14px;color:var(--txt);font-size:13px;font-family:var(--ui);width:calc(100% - 24px);
+}
+.search-bar:focus{outline:none;border-color:var(--accent-d)}
+.search-bar::placeholder{color:var(--txt3)}
+
+/* ── Live page ── */
+.live-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 12px}
+.mini-stat{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px;text-align:center}
+.mini-stat .num{font-size:20px;font-weight:700}
+.mini-stat .num.g{color:var(--accent)}.mini-stat .num.r{color:var(--danger)}.mini-stat .num.y{color:var(--warn)}
+.mini-stat .lbl{font-size:9px;color:var(--txt3);text-transform:uppercase;margin-top:2px}
+
+.feed-scroll{padding:0 12px;display:flex;flex-direction:column;gap:8px;padding-bottom:12px}
+.m-feed{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.m-feed-screen{position:relative;aspect-ratio:16/9;background:#000}
+.m-feed-screen canvas{width:100%;height:100%}
+.m-feed-top{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:linear-gradient(rgba(0,0,0,.6),transparent);z-index:2}
+.m-feed-name{font-size:11px;font-weight:600;display:flex;align-items:center;gap:5px}
+.m-feed-name .rec{width:6px;height:6px;border-radius:50%;background:var(--danger);animation:pulse 1s infinite}
+.m-feed-bottom{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:6px 10px;background:linear-gradient(transparent,rgba(0,0,0,.6));z-index:2;font-size:10px;color:var(--txt2)}
+.m-feed-bar{display:flex;align-items:center;justify-content:space-between;padding:8px 12px}
+.m-feed-bar .info{font-size:11px;color:var(--txt2);display:flex;align-items:center;gap:6px}
+.m-feed-actions{display:flex;gap:6px}
+.m-feed-btn{background:var(--panel);border:1px solid var(--border);color:var(--txt2);width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;cursor:pointer}
+
+/* ── Map page ── */
+#m-map{width:100%;height:100%}
+.m-map-bar{position:absolute;top:8px;left:8px;right:8px;z-index:1000;display:flex;gap:6px}
+.m-map-search{flex:1;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:10px 14px;color:var(--txt);font-size:13px;font-family:var(--ui);box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.m-map-search:focus{outline:none;border-color:var(--accent-d)}
+.m-map-search::placeholder{color:var(--txt3)}
+.m-map-btn{width:42px;height:42px;background:var(--panel);border:1px solid var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.m-map-legend{position:absolute;bottom:12px;left:8px;right:8px;z-index:1000;background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:10px 14px;display:flex;justify-content:space-around;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.m-legend-item{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--txt2)}
+.m-legend-dot{width:8px;height:8px;border-radius:50%}
+
+/* ── Alerts page ── */
+.m-alert{display:flex;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border)}
+.m-alert:last-child{border-bottom:none}
+.m-alert-icon{font-size:14px;flex-shrink:0;margin-top:2px}
+.m-alert-body{flex:1;min-width:0}
+.m-alert-text{font-size:12px}
+.m-alert-meta{font-size:10px;color:var(--txt3);margin-top:3px;font-family:var(--mono);display:flex;align-items:center;gap:8px}
+.m-alert.critical{border-left:3px solid var(--danger);background:var(--danger-g)}
+.m-alert.warning{border-left:3px solid var(--warn);background:var(--warn-g)}
+.m-alert.info{border-left:3px solid var(--accent);background:var(--accent-g)}
+
+/* ── Devices page ── */
+.m-device{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--border)}
+.m-device:last-child{border-bottom:none}
+.m-dev-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.m-dev-icon.cctv{background:rgba(0,136,255,.12);color:#0088ff}
+.m-dev-icon.bodycam{background:rgba(255,165,2,.12);color:#ffa502}
+.m-dev-icon.drone{background:rgba(162,100,255,.12);color:#a264ff}
+.m-dev-icon.glass{background:rgba(0,212,170,.12);color:#00d4aa}
+.m-dev-info{flex:1;min-width:0}
+.m-dev-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-dev-meta{font-size:11px;color:var(--txt2);display:flex;align-items:center;gap:6px;margin-top:2px}
+.m-dev-status{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.m-dev-status.online{background:var(--accent)}
+.m-dev-status.offline{background:var(--danger)}
+.m-dev-right{text-align:right;flex-shrink:0}
+.m-dev-quality{font-size:10px;padding:2px 6px;border-radius:4px;font-weight:600}
+.m-dev-quality.hd{background:var(--accent-g);color:var(--accent)}
+.m-dev-quality.sd{background:var(--warn-g);color:var(--warn)}
+.m-dev-battery{font-size:10px;color:var(--txt3);font-family:var(--mono);margin-top:3px}
+
+/* ── Watchlist page ── */
+.m-wl-card{display:flex;gap:12px;padding:12px 14px;border-bottom:1px solid var(--border)}
+.m-wl-card:last-child{border-bottom:none}
+.m-wl-avatar{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;flex-shrink:0;position:relative}
+.m-wl-avatar.male{background:rgba(0,136,255,.15);color:#4da6ff}
+.m-wl-avatar.female{background:rgba(238,127,172,.15);color:#ee7fac}
+.m-wl-pri{position:absolute;bottom:-1px;right:-1px;width:12px;height:12px;border-radius:50%;border:2px solid var(--card)}
+.m-wl-pri.wanted{background:var(--danger)}.m-wl-pri.suspect{background:var(--warn)}.m-wl-pri.poi{background:var(--accent)}
+.m-wl-info{flex:1;min-width:0}
+.m-wl-name{font-size:13px;font-weight:600}
+.m-wl-nik{font-size:10px;color:var(--txt3);font-family:var(--mono);margin-top:1px}
+.m-wl-tags{display:flex;gap:4px;margin-top:4px;flex-wrap:wrap}
+.m-wl-tag{padding:2px 6px;border-radius:4px;font-size:9px;font-weight:600;text-transform:uppercase}
+.m-wl-tag.wanted{background:var(--danger-g);color:var(--danger)}
+.m-wl-tag.suspect{background:var(--warn-g);color:var(--warn)}
+.m-wl-tag.poi{background:var(--accent-g);color:var(--accent)}
+.m-wl-tag.armed{background:rgba(255,71,87,.25);color:#ff6b7a}
+.m-wl-tag.fraud{background:rgba(162,100,255,.15);color:#a264ff}
+.m-wl-tag.theft{background:rgba(255,165,2,.15);color:#ffa502}
+.m-wl-tag.missing{background:rgba(0,136,255,.15);color:#4da6ff}
+.m-wl-right{text-align:right;flex-shrink:0}
+.m-wl-hits{font-size:11px;font-family:var(--mono);color:var(--txt2)}
+.m-wl-last{font-size:9px;color:var(--txt3);margin-top:2px}
+
+/* ── Detail sheet (bottom sheet) ── */
+.sheet-overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;display:none;align-items:flex-end}
+.sheet-overlay.active{display:flex}
+.sheet{background:var(--panel);border-radius:16px 16px 0 0;width:100%;max-height:85vh;overflow-y:auto;padding-bottom:var(--safe-b);animation:sheet-up .3s ease-out}
+@keyframes sheet-up{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.sheet-handle{width:36px;height:4px;background:var(--border-a);border-radius:2px;margin:10px auto}
+.sheet-header{padding:4px 20px 12px;display:flex;align-items:center;gap:14px}
+.sheet-avatar{width:56px;height:56px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;flex-shrink:0}
+.sheet-name{font-size:16px;font-weight:700}
+.sheet-sub{font-size:11px;color:var(--txt3);font-family:var(--mono);margin-top:2px}
+.sheet-body{padding:0 20px 20px}
+.sheet-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.sheet-field{background:var(--card);border-radius:8px;padding:10px}
+.sheet-field .lbl{font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:var(--txt3)}
+.sheet-field .val{font-size:12px;font-family:var(--mono);margin-top:2px}
+.sheet-section{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--txt2);margin:14px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.sheet-det{display:flex;align-items:center;gap:8px;padding:8px;background:var(--card);border-radius:8px;margin-bottom:4px;font-size:11px}
+.sheet-det .cam{font-weight:600;flex:1}
+.sheet-det .time{font-family:var(--mono);color:var(--txt3);font-size:10px}
+.sheet-det .conf{font-family:var(--mono);font-size:10px;padding:2px 6px;border-radius:4px}
+.sheet-det .conf.high{background:var(--danger-g);color:var(--danger)}
+.sheet-det .conf.med{background:var(--warn-g);color:var(--warn)}
+.sheet-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.sheet-act{padding:12px;border-radius:10px;text-align:center;font-size:12px;font-weight:600;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--txt2);transition:all .15s}
+.sheet-act:active{transform:scale(.96)}
+.sheet-act.primary{background:var(--accent);color:var(--bg);border-color:var(--accent)}
+
+/* ── Toast (mobile) ── */
+.m-toast{
+  position:fixed;top:calc(env(safe-area-inset-top,0px) + 60px);left:12px;right:12px;z-index:300;
+  padding:12px 14px;border-radius:12px;display:flex;align-items:center;gap:10px;
+  box-shadow:0 8px 32px rgba(0,0,0,.5);
+  animation:toast-in .3s ease-out,toast-out .3s ease-in 4s forwards;
+}
+.m-toast.critical{background:linear-gradient(135deg,rgba(255,71,87,.25),var(--panel));border-left:4px solid var(--danger)}
+.m-toast.warning{background:linear-gradient(135deg,rgba(255,165,2,.2),var(--panel));border-left:4px solid var(--warn)}
+.m-toast.info{background:linear-gradient(135deg,rgba(0,212,170,.15),var(--panel));border-left:4px solid var(--accent)}
+.m-toast-icon{font-size:18px;flex-shrink:0}
+.m-toast-body{flex:1;min-width:0}
+.m-toast-title{font-size:11px;font-weight:700}
+.m-toast.critical .m-toast-title{color:var(--danger)}
+.m-toast.warning .m-toast-title{color:var(--warn)}
+.m-toast.info .m-toast-title{color:var(--accent)}
+.m-toast-text{font-size:11px;color:var(--txt2);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-toast-close{background:none;border:none;color:var(--txt3);font-size:16px;cursor:pointer;padding:4px}
+@keyframes toast-in{from{transform:translateY(-30px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes toast-out{from{opacity:1}to{opacity:0;transform:translateY(-20px)}}
+
+/* ── FAB ── */
+.fab{
+  position:fixed;bottom:calc(60px + var(--safe-b) + 16px);right:16px;z-index:50;
+  width:52px;height:52px;border-radius:16px;
+  background:var(--accent);color:var(--bg);
+  border:none;font-size:24px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 20px rgba(0,212,170,.3);
+  transition:transform .15s;
+}
+.fab:active{transform:scale(.9)}
+
+/* ── Mobile form in sheet ── */
+.sf-group{margin-bottom:14px}
+.sf-label{display:block;font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--txt2);margin-bottom:4px}
+.sf-input{width:100%;background:var(--card);border:1px solid var(--border);color:var(--txt);padding:10px 14px;border-radius:10px;font-size:13px;font-family:var(--ui)}
+.sf-input:focus{outline:none;border-color:var(--accent-d)}
+.sf-input::placeholder{color:var(--txt3)}
+.sf-select{width:100%;background:var(--card);border:1px solid var(--border);color:var(--txt);padding:10px 14px;border-radius:10px;font-size:13px;font-family:var(--ui);appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%237a8a9c'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+.sf-select:focus{outline:none;border-color:var(--accent-d)}
+.sf-textarea{width:100%;background:var(--card);border:1px solid var(--border);color:var(--txt);padding:10px 14px;border-radius:10px;font-size:13px;font-family:var(--ui);resize:vertical;min-height:70px}
+.sf-textarea:focus{outline:none;border-color:var(--accent-d)}
+.sf-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sf-photo{width:72px;height:72px;border:2px dashed var(--border);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;color:var(--txt3);font-size:11px;gap:2px;transition:all .15s;flex-shrink:0}
+.sf-photo:active{border-color:var(--accent-d);color:var(--accent)}
+.sf-note{font-size:11px;color:var(--txt2);padding:12px;background:var(--card);border-radius:10px;border-left:3px solid var(--accent);margin:14px 0}
+.sf-submit{width:100%;padding:14px;border-radius:12px;border:none;font-size:14px;font-weight:700;cursor:pointer;font-family:var(--ui);transition:all .15s}
+.sf-submit.primary{background:var(--accent);color:var(--bg)}
+.sf-submit.primary:active{background:var(--accent-d);transform:scale(.98)}
+.sf-submit.secondary{background:var(--card);color:var(--txt2);border:1px solid var(--border);margin-top:8px}
+
+/* ── Toggle switch ── */
+.set-toggle{width:42px;height:24px;border-radius:12px;border:none;background:var(--border-a);position:relative;cursor:pointer;transition:background .2s;flex-shrink:0}
+.set-toggle::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--txt3);transition:all .2s}
+.set-toggle.on{background:var(--accent)}
+.set-toggle.on::after{left:21px;background:#fff}
+
+/* ── Mobile feed fullscreen ── */
+.m-fs{position:fixed;inset:0;z-index:10000;background:#000;display:flex;flex-direction:column;animation:sheet-up .25s ease-out}
+.m-fs-header{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;padding-top:calc(10px + env(safe-area-inset-top,0px));background:rgba(0,0,0,.7);position:absolute;top:0;left:0;right:0;z-index:2}
+.m-fs-name{font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
+.m-fs-name .rec{width:6px;height:6px;border-radius:50%;background:var(--danger);animation:pulse 1s infinite}
+.m-fs-close{background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.15);color:#fff;width:36px;height:36px;border-radius:10px;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.m-fs-body{flex:1;position:relative}
+.m-fs-body canvas{width:100%;height:100%}
+.m-fs-bar{position:absolute;bottom:0;left:0;right:0;padding:12px 16px;padding-bottom:calc(12px + var(--safe-b));background:linear-gradient(transparent,rgba(0,0,0,.8));display:flex;align-items:center;justify-content:space-between;z-index:2}
+.m-fs-info{font-size:11px;color:var(--txt2);font-family:var(--mono)}
+.m-fs-actions{display:flex;gap:8px}
+.m-fs-btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.12);color:var(--txt2);width:40px;height:40px;border-radius:10px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Status bar -->
+  <div class="status-bar">
+    <div class="sb-left">
+      <span class="sb-dot"></span>
+      <span class="sb-logo">SENTINEL</span>
+      <span class="sb-status">Live</span>
+    </div>
+    <div class="sb-right"><span id="m-clock"></span></div>
+  </div>
+
+  <!-- Pages -->
+  <div class="pages">
+    <!-- LIVE -->
+    <div class="page active" id="pg-live">
+      <div class="live-stats">
+        <div class="mini-stat"><div class="num g" id="ms-on">12</div><div class="lbl">Online</div></div>
+        <div class="mini-stat"><div class="num r" id="ms-off">2</div><div class="lbl">Offline</div></div>
+        <div class="mini-stat"><div class="num g" id="ms-rec">12</div><div class="lbl">Rec</div></div>
+        <div class="mini-stat"><div class="num y">72%</div><div class="lbl">Storage</div></div>
+      </div>
+      <div class="section-title">Live Feeds</div>
+      <div class="feed-scroll" id="m-feeds"></div>
+    </div>
+
+    <!-- MAP -->
+    <div class="page" id="pg-map" style="overflow:hidden">
+      <div style="position:relative;width:100%;height:100%">
+        <div id="m-map"></div>
+        <div class="m-map-bar">
+          <input type="text" class="m-map-search" placeholder="Search location...">
+          <div class="m-map-btn">📡</div>
+        </div>
+        <div class="m-map-legend">
+          <div class="m-legend-item"><div class="m-legend-dot" style="background:#0088ff"></div>CCTV</div>
+          <div class="m-legend-item"><div class="m-legend-dot" style="background:#ffa502"></div>Body</div>
+          <div class="m-legend-item"><div class="m-legend-dot" style="background:#a264ff"></div>Drone</div>
+          <div class="m-legend-item"><div class="m-legend-dot" style="background:#00d4aa"></div>Glass</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ALERTS -->
+    <div class="page" id="pg-alerts">
+      <div class="pill-row">
+        <button class="pill active" data-af="all">All</button>
+        <button class="pill" data-af="critical">Critical</button>
+        <button class="pill" data-af="warning">Warning</button>
+        <button class="pill" data-af="info">Info</button>
+      </div>
+      <div class="card" style="margin-top:4px"><div id="m-alert-list"></div></div>
+    </div>
+
+    <!-- DEVICES -->
+    <div class="page" id="pg-devices">
+      <input type="text" class="search-bar" placeholder="Search devices..." id="m-dev-search">
+      <div class="pill-row">
+        <button class="pill active" data-df="all">All</button>
+        <button class="pill" data-df="cctv">CCTV</button>
+        <button class="pill" data-df="bodycam">Bodycam</button>
+        <button class="pill" data-df="drone">Drone</button>
+        <button class="pill" data-df="glass">Glass</button>
+      </div>
+      <div class="card" style="margin-top:4px"><div id="m-dev-list"></div></div>
+    </div>
+
+    <!-- WATCHLIST -->
+    <div class="page" id="pg-watchlist">
+      <div class="live-stats" id="m-wl-stats"></div>
+      <input type="text" class="search-bar" placeholder="Search name, NIK, or alias..." id="m-wl-search">
+      <div class="pill-row">
+        <button class="pill active" data-wf="all">All</button>
+        <button class="pill" data-wf="wanted">Wanted</button>
+        <button class="pill" data-wf="suspect">Suspect</button>
+        <button class="pill" data-wf="poi">POI</button>
+      </div>
+      <div class="card" style="margin-top:4px"><div id="m-wl-list"></div></div>
+      <div style="height:80px"></div>
+      <button class="fab" id="fab-add-wl" onclick="openAddWlSheet()">+</button>
+    </div>
+  </div>
+
+  <!-- Bottom tabs -->
+  <div class="bottom-tabs">
+    <button class="tab-btn active" data-page="pg-live"><span class="tab-icon">📹</span>Live</button>
+    <button class="tab-btn" data-page="pg-map"><span class="tab-icon">🗺</span>Map</button>
+    <button class="tab-btn" data-page="pg-alerts"><span class="tab-icon">🔔</span>Alerts<span class="tab-badge" id="m-alert-badge">6</span></button>
+    <button class="tab-btn" data-page="pg-devices"><span class="tab-icon">📡</span>Devices</button>
+    <button class="tab-btn" data-page="pg-watchlist"><span class="tab-icon">🎯</span>Watch</button>
+  </div>
+</div>
+
+<!-- Detail sheet -->
+<div class="sheet-overlay" id="sheet-overlay" onclick="if(event.target===this||event.target.classList.contains('sheet-handle'))closeSheet()">
+  <div class="sheet" id="sheet-content">
+    <div class="sheet-handle"></div>
+  </div>
+</div>
+
+<!-- Toast container -->
+<div id="m-toast-area"></div>
+
+<script>
+// ── Data ──
+const DEVICES=[
+  {id:'cam-01',name:'Gate A — Main Entrance',type:'cctv',lat:-6.2088,lng:106.8456,status:'online',quality:'HD',battery:null,zone:'Perimeter'},
+  {id:'cam-02',name:'Gate B — South Exit',type:'cctv',lat:-6.2095,lng:106.8462,status:'online',quality:'HD',battery:null,zone:'Perimeter'},
+  {id:'cam-03',name:'Parking Lot East',type:'cctv',lat:-6.2082,lng:106.8470,status:'online',quality:'HD',battery:null,zone:'Exterior'},
+  {id:'cam-04',name:'Lobby — Reception',type:'cctv',lat:-6.2090,lng:106.8450,status:'online',quality:'HD',battery:null,zone:'Interior'},
+  {id:'cam-05',name:'Server Room',type:'cctv',lat:-6.2093,lng:106.8445,status:'online',quality:'SD',battery:null,zone:'Interior'},
+  {id:'cam-06',name:'Warehouse Bay 3',type:'cctv',lat:-6.2100,lng:106.8475,status:'offline',quality:'HD',battery:null,zone:'Exterior'},
+  {id:'bc-01',name:'Officer Reza — Patrol',type:'bodycam',lat:-6.2078,lng:106.8460,status:'online',quality:'HD',battery:87,zone:'Perimeter'},
+  {id:'bc-02',name:'Officer Dani — Guard Post',type:'bodycam',lat:-6.2098,lng:106.8440,status:'online',quality:'SD',battery:62,zone:'Interior'},
+  {id:'bc-03',name:'Officer Sari — Roving',type:'bodycam',lat:-6.2085,lng:106.8485,status:'online',quality:'HD',battery:45,zone:'Exterior'},
+  {id:'bc-04',name:'Officer Adi — Off Duty',type:'bodycam',lat:-6.2070,lng:106.8430,status:'offline',quality:'SD',battery:12,zone:'—'},
+  {id:'dr-01',name:'Drone Alpha — Patrol Route',type:'drone',lat:-6.2065,lng:106.8468,status:'online',quality:'HD',battery:78,zone:'Airspace'},
+  {id:'dr-02',name:'Drone Bravo — Standby',type:'drone',lat:-6.2110,lng:106.8455,status:'online',quality:'HD',battery:95,zone:'Airspace'},
+  {id:'gl-01',name:'Glass — Inspector Yusuf',type:'glass',lat:-6.2087,lng:106.8442,status:'online',quality:'SD',battery:54,zone:'Interior'},
+  {id:'gl-02',name:'Glass — Tech Fajar',type:'glass',lat:-6.2092,lng:106.8478,status:'online',quality:'HD',battery:71,zone:'Exterior'},
+];
+const ICONS={cctv:'📹',bodycam:'🎥',drone:'🛸',glass:'👓'};
+const WATCHLIST=[
+  {id:'wl-01',name:'Hendra Saputra',nik:'3201142505890003',gender:'male',age:37,alias:'Cobra',category:'wanted',priority:'high',tags:['armed','theft'],case:'LP/2026/XII/042',notes:'Armed robbery suspect. Last seen near Gate B.',detections:[{cam:'Gate A — Main Entrance',time:Date.now()-3600000,conf:94},{cam:'Parking Lot East',time:Date.now()-86400000,conf:87}]},
+  {id:'wl-02',name:'Rina Marlina',nik:'3271024312950007',gender:'female',age:31,alias:'—',category:'suspect',priority:'medium',tags:['fraud'],case:'LP/2026/XI/118',notes:'Identity fraud ring involvement.',detections:[{cam:'Lobby — Reception',time:Date.now()-7200000,conf:82}]},
+  {id:'wl-03',name:'Dedi Kurniawan',nik:'3215081207880012',gender:'male',age:38,alias:'Pak De',category:'wanted',priority:'high',tags:['armed','theft'],case:'LP/2026/XII/039',notes:'Vehicle theft suspect.',detections:[{cam:'Parking Lot East',time:Date.now()-43200000,conf:89}]},
+  {id:'wl-04',name:'Siti Nurhaliza',nik:'3578016509920001',gender:'female',age:34,alias:'Liza',category:'poi',priority:'low',tags:['missing'],case:'LP/2026/XII/055',notes:'Missing person. May be in distress.',detections:[]},
+  {id:'wl-05',name:'Agus Priyanto',nik:'3374052003870005',gender:'male',age:39,alias:'Gus',category:'suspect',priority:'medium',tags:['fraud','theft'],case:'LP/2026/X/201',notes:'Warehouse inventory fraud.',detections:[{cam:'Warehouse Bay 3',time:Date.now()-604800000,conf:71}]},
+  {id:'wl-06',name:'Bambang Sutrisno',nik:'3509141408780010',gender:'male',age:48,alias:'Bang Bam',category:'wanted',priority:'high',tags:['armed'],case:'LP/2026/XII/061',notes:'Dangerous. Assault charges.',detections:[{cam:'Gate B — South Exit',time:Date.now()-14400000,conf:96},{cam:'Drone Alpha',time:Date.now()-28800000,conf:79}]},
+  {id:'wl-07',name:'Dewi Anggraeni',nik:'3173025507910008',gender:'female',age:35,alias:'—',category:'poi',priority:'low',tags:[],case:'—',notes:'Witness in investigation. Cooperative.',detections:[{cam:'Lobby — Reception',time:Date.now()-432000000,conf:88}]},
+];
+const liveAlerts=[
+  {type:'critical',text:'🚨 Intruder detected — Warehouse Bay 3',time:Date.now()-120000},
+  {type:'warning',text:'🔋 Battery low (12%) — Officer Adi',time:Date.now()-480000},
+  {type:'info',text:'🔄 Patrol lap completed — Drone Alpha',time:Date.now()-900000},
+  {type:'warning',text:'💾 Storage 75% threshold approaching',time:Date.now()-1320000},
+  {type:'info',text:'📡 Stream reconnected — Glass GL-02',time:Date.now()-2100000},
+  {type:'critical',text:'⚠ Perimeter breach — Gate C',time:Date.now()-2460000},
+];
+
+// ── Clock ──
+function updateClock(){const n=new Date();const h=String(n.getHours()).padStart(2,'0'),m=String(n.getMinutes()).padStart(2,'0'),s=String(n.getSeconds()).padStart(2,'0');document.getElementById('m-clock').textContent=`${h}:${m}:${s}`}
+setInterval(updateClock,1000);updateClock();
+function timeAgo(ts){const d=Math.floor((Date.now()-ts)/1000);if(d<60)return d+'s ago';if(d<3600)return Math.floor(d/60)+'m ago';if(d<86400)return Math.floor(d/3600)+'h ago';return Math.floor(d/86400)+'d ago'}
+
+// ── Tab navigation ──
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.page).classList.add('active');
+    if(btn.dataset.page==='pg-map')initMap();
+  });
+});
+
+// ── Noise renderer ──
+function drawNoise(c){
+  if(!c||c.offsetWidth<1)return;
+  const ctx=c.getContext('2d'),w=c.width=c.offsetWidth,h=c.height=c.offsetHeight;
+  const img=ctx.createImageData(w,h),data=img.data;
+  for(let i=0;i<data.length;i+=4){const v=Math.random()*40;data[i]=v;data[i+1]=v+Math.random()*8;data[i+2]=v+Math.random()*4;data[i+3]=255}
+  ctx.putImageData(img,0,0);
+  ctx.fillStyle='rgba(0,212,170,0.03)';ctx.fillRect(0,0,w,h);
+  for(let y=0;y<h;y+=3){ctx.fillStyle=`rgba(0,0,0,${.05+Math.random()*.05})`;ctx.fillRect(0,y,w,1)}
+}
+
+// ── Live feeds ──
+function renderFeeds(){
+  const el=document.getElementById('m-feeds');
+  const online=DEVICES.filter(d=>d.status==='online');
+  el.innerHTML=online.slice(0,6).map(d=>`
+    <div class="m-feed">
+      <div class="m-feed-screen"><canvas class="m-canvas"></canvas>
+        <div class="m-feed-top"><span class="m-feed-name"><span class="rec"></span>${d.name}</span><span class="chip accent" style="font-size:9px">${d.quality}</span></div>
+        <div class="m-feed-bottom"><span>${ICONS[d.type]} ${d.type.toUpperCase()}</span><span style="font-family:var(--mono)">${d.zone}</span></div>
+      </div>
+      <div class="m-feed-bar">
+        <div class="info"><span class="m-dev-status online"></span> Live${d.battery!==null?' · 🔋 '+d.battery+'%':''}</div>
+        <div class="m-feed-actions">
+          <button class="m-feed-btn" onclick="openMobileFs('${d.id}')">⛶</button>
+          <button class="m-feed-btn">📸</button>
+          <button class="m-feed-btn">🔊</button>
+          <button class="m-feed-btn" onclick="openDeviceSheet('${d.id}')">ℹ️</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+  document.querySelectorAll('.m-canvas').forEach(c=>{drawNoise(c);setInterval(()=>drawNoise(c),250)});
+}
+renderFeeds();
+
+// ── Map ──
+let mMap,mMapInit=false;
+function initMap(){
+  if(mMapInit)return;mMapInit=true;
+  mMap=L.map('m-map',{center:[-6.2088,106.8456],zoom:16,zoomControl:false,attributionControl:false});
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19}).addTo(mMap);
+  document.querySelector('.leaflet-tile-pane').style.filter='invert(1) hue-rotate(180deg) saturate(0.3) brightness(0.6) contrast(1.1)';
+  DEVICES.forEach(d=>{
+    const colors={cctv:'rgba(0,136,255,0.9)',bodycam:'rgba(255,165,2,0.9)',drone:'rgba(162,100,255,0.9)',glass:'rgba(0,212,170,0.9)'};
+    const icon=L.divIcon({className:'',html:`<div style="width:28px;height:28px;border-radius:50%;background:${colors[d.type]};border:2px solid ${d.status==='offline'?'#555':colors[d.type]};display:flex;align-items:center;justify-content:center;font-size:12px;box-shadow:0 0 10px rgba(0,0,0,.5);opacity:${d.status==='offline'?.4:1}">${ICONS[d.type]}</div>`,iconSize:[28,28],iconAnchor:[14,14]});
+    L.marker([d.lat,d.lng],{icon}).addTo(mMap).on('click',(e)=>{L.DomEvent.stopPropagation(e);openDeviceSheet(d.id)});
+  });
+  setTimeout(()=>mMap.invalidateSize(),200);
+}
+
+// ── Alerts ──
+let alertFilter='all';
+function renderAlerts(){
+  const filtered=alertFilter==='all'?liveAlerts:liveAlerts.filter(a=>a.type===alertFilter);
+  document.getElementById('m-alert-badge').textContent=liveAlerts.length;
+  document.getElementById('m-alert-list').innerHTML=filtered.map(a=>`
+    <div class="m-alert ${a.type}">
+      <span class="m-alert-icon">${a.type==='critical'?'🔴':a.type==='warning'?'🟡':'🔵'}</span>
+      <div class="m-alert-body">
+        <div class="m-alert-text">${a.text}</div>
+        <div class="m-alert-meta"><span>${timeAgo(a.time)}</span></div>
+      </div>
+    </div>
+  `).join('');
+}
+document.querySelectorAll('[data-af]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('[data-af]').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');alertFilter=btn.dataset.af;renderAlerts();
+  });
+});
+renderAlerts();
+setInterval(renderAlerts,10000);
+
+// ── Auto alerts ──
+const ALERT_TPL=[
+  {type:'critical',text:'🚨 Intruder detected — {cam}'},
+  {type:'critical',text:'⚠ Perimeter breach — {cam}'},
+  {type:'warning',text:'🔋 Battery low — {cam}'},
+  {type:'warning',text:'📶 Stream degraded — {cam}'},
+  {type:'info',text:'✅ Motion cleared — {cam}'},
+  {type:'info',text:'🔄 Patrol completed — {cam}'},
+  {type:'critical',text:'🎯 WATCHLIST MATCH — {cam}'},
+];
+function genAlert(){
+  const online=DEVICES.filter(d=>d.status==='online');
+  const tpl=ALERT_TPL[Math.floor(Math.random()*ALERT_TPL.length)];
+  const dev=online[Math.floor(Math.random()*online.length)];
+  const a={type:tpl.type,text:tpl.text.replace('{cam}',dev.name),time:Date.now()};
+  liveAlerts.unshift(a);if(liveAlerts.length>30)liveAlerts.length=30;
+  renderAlerts();showToast(a);
+}
+setInterval(genAlert,18000);setTimeout(genAlert,8000);
+
+function showToast(a){
+  const area=document.getElementById('m-toast-area');
+  const labels={critical:'CRITICAL',warning:'WARNING',info:'INFO'};
+  const icons={critical:'🚨',warning:'⚡',info:'ℹ️'};
+  const el=document.createElement('div');el.className=`m-toast ${a.type}`;
+  el.innerHTML=`<span class="m-toast-icon">${icons[a.type]}</span><div class="m-toast-body"><div class="m-toast-title">${labels[a.type]}</div><div class="m-toast-text">${a.text}</div></div><button class="m-toast-close" onclick="this.parentElement.remove()">✕</button>`;
+  area.prepend(el);setTimeout(()=>{if(el.parentElement)el.remove()},5000);
+}
+
+// ── Devices ──
+let devTypeFilter='all';
+function renderDevices(search=''){
+  const filtered=DEVICES.filter(d=>{
+    if(devTypeFilter!=='all'&&d.type!==devTypeFilter)return false;
+    if(search&&!d.name.toLowerCase().includes(search.toLowerCase()))return false;
+    return true;
+  });
+  document.getElementById('m-dev-list').innerHTML=filtered.map(d=>`
+    <div class="m-device" onclick="openDeviceSheet('${d.id}')">
+      <div class="m-dev-icon ${d.type}">${ICONS[d.type]}</div>
+      <div class="m-dev-info">
+        <div class="m-dev-name">${d.name}</div>
+        <div class="m-dev-meta"><span class="m-dev-status ${d.status}"></span>${d.status} · ${d.zone}</div>
+      </div>
+      <div class="m-dev-right">
+        <span class="m-dev-quality ${d.quality.toLowerCase()}">${d.quality}</span>
+        ${d.battery!==null?`<div class="m-dev-battery">🔋 ${d.battery}%</div>`:''}
+      </div>
+    </div>
+  `).join('');
+}
+document.querySelectorAll('[data-df]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('[data-df]').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');devTypeFilter=btn.dataset.df;renderDevices(document.getElementById('m-dev-search').value);
+  });
+});
+document.getElementById('m-dev-search').addEventListener('input',e=>renderDevices(e.target.value));
+renderDevices();
+
+// ── Watchlist ──
+let wlCatFilter='all';
+function renderWatchlist(search=''){
+  const wanted=WATCHLIST.filter(w=>w.category==='wanted').length;
+  const totalDet=WATCHLIST.reduce((s,w)=>s+w.detections.length,0);
+  document.getElementById('m-wl-stats').innerHTML=`
+    <div class="mini-stat"><div class="num" style="color:var(--txt)">${WATCHLIST.length}</div><div class="lbl">Subjects</div></div>
+    <div class="mini-stat"><div class="num r">${wanted}</div><div class="lbl">Wanted</div></div>
+    <div class="mini-stat"><div class="num y">${WATCHLIST.filter(w=>w.detections.some(d=>Date.now()-d.time<86400000)).length}</div><div class="lbl">Seen 24h</div></div>
+    <div class="mini-stat"><div class="num g">${totalDet}</div><div class="lbl">Total Hits</div></div>
+  `;
+  const filtered=WATCHLIST.filter(w=>{
+    if(wlCatFilter!=='all'&&w.category!==wlCatFilter)return false;
+    if(search&&!w.name.toLowerCase().includes(search.toLowerCase())&&!w.nik.includes(search))return false;
+    return true;
+  });
+  document.getElementById('m-wl-list').innerHTML=filtered.map(w=>{
+    const ini=w.name.split(' ').map(n=>n[0]).join('').slice(0,2);
+    const lastDet=w.detections.length?timeAgo(w.detections[0].time):'—';
+    return `
+      <div class="m-wl-card" onclick="openWlSheet('${w.id}')">
+        <div class="m-wl-avatar ${w.gender}">${ini}<div class="m-wl-pri ${w.category}"></div></div>
+        <div class="m-wl-info">
+          <div class="m-wl-name">${w.name}</div>
+          <div class="m-wl-nik">NIK: ${w.nik}</div>
+          <div class="m-wl-tags"><span class="m-wl-tag ${w.category}">${w.category}</span>${w.tags.map(t=>`<span class="m-wl-tag ${t}">${t}</span>`).join('')}</div>
+        </div>
+        <div class="m-wl-right"><div class="m-wl-hits">${w.detections.length} hits</div><div class="m-wl-last">${lastDet}</div></div>
+      </div>
+    `;
+  }).join('');
+}
+document.querySelectorAll('[data-wf]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('[data-wf]').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');wlCatFilter=btn.dataset.wf;renderWatchlist(document.getElementById('m-wl-search').value);
+  });
+});
+document.getElementById('m-wl-search').addEventListener('input',e=>renderWatchlist(e.target.value));
+renderWatchlist();
+
+// ── Bottom sheets ──
+function closeSheet(){document.getElementById('sheet-overlay').classList.remove('active')}
+function openDeviceSheet(id){
+  const d=DEVICES.find(x=>x.id===id);if(!d)return;
+  const s=document.getElementById('sheet-content');
+  s.innerHTML=`
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div class="sheet-avatar m-dev-icon ${d.type}" style="width:56px;height:56px;font-size:22px">${ICONS[d.type]}</div>
+      <div><div class="sheet-name">${d.name}</div><div class="sheet-sub">${d.id} · ${d.type.toUpperCase()}</div></div>
+    </div>
+    <div class="sheet-body">
+      <div class="sheet-grid">
+        <div class="sheet-field"><div class="lbl">Status</div><div class="val" style="color:${d.status==='online'?'var(--accent)':'var(--danger)'}">${d.status.toUpperCase()}</div></div>
+        <div class="sheet-field"><div class="lbl">Quality</div><div class="val">${d.quality}</div></div>
+        <div class="sheet-field"><div class="lbl">Zone</div><div class="val">${d.zone}</div></div>
+        <div class="sheet-field"><div class="lbl">Battery</div><div class="val">${d.battery!==null?d.battery+'%':'N/A'}</div></div>
+        <div class="sheet-field"><div class="lbl">Coordinates</div><div class="val">${d.lat.toFixed(4)}, ${d.lng.toFixed(4)}</div></div>
+        <div class="sheet-field"><div class="lbl">Uptime</div><div class="val">${d.status==='online'?'14d 6h':'—'}</div></div>
+      </div>
+      <div class="sheet-actions">
+        <div class="sheet-act primary">📹 View Feed</div>
+        <div class="sheet-act">📍 Show on Map</div>
+        <div class="sheet-act">⚙ Configure</div>
+        <div class="sheet-act">🔄 Restart</div>
+      </div>
+    </div>
+  `;
+  document.getElementById('sheet-overlay').classList.add('active');
+}
+function openWlSheet(id){
+  const w=WATCHLIST.find(x=>x.id===id);if(!w)return;
+  const ini=w.name.split(' ').map(n=>n[0]).join('').slice(0,2);
+  const s=document.getElementById('sheet-content');
+  s.innerHTML=`
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div class="sheet-avatar m-wl-avatar ${w.gender}" style="width:56px;height:56px;font-size:22px">${ini}</div>
+      <div>
+        <div class="sheet-name">${w.name} <span class="m-wl-tag ${w.category}" style="font-size:10px;vertical-align:middle">${w.category}</span></div>
+        <div class="sheet-sub">NIK: ${w.nik}${w.alias!=='—'?' · '+w.alias:''}</div>
+      </div>
+    </div>
+    <div class="sheet-body">
+      <div class="sheet-grid">
+        <div class="sheet-field"><div class="lbl">Gender</div><div class="val">${w.gender==='male'?'Male':'Female'}</div></div>
+        <div class="sheet-field"><div class="lbl">Age</div><div class="val">${w.age} years</div></div>
+        <div class="sheet-field"><div class="lbl">Case</div><div class="val">${w.case}</div></div>
+        <div class="sheet-field"><div class="lbl">Priority</div><div class="val" style="color:${w.priority==='high'?'var(--danger)':w.priority==='medium'?'var(--warn)':'var(--accent)'};text-transform:uppercase">${w.priority}</div></div>
+      </div>
+      <div class="sheet-field" style="margin-bottom:12px"><div class="lbl">Notes</div><div class="val" style="font-family:var(--ui);margin-top:4px;color:var(--txt2);line-height:1.5">${w.notes}</div></div>
+      <div class="m-wl-tags" style="margin-bottom:12px">${w.tags.map(t=>`<span class="m-wl-tag ${t}">${t}</span>`).join('')}</div>
+      <div class="sheet-section">Detection History (${w.detections.length})</div>
+      ${w.detections.length?w.detections.map(d=>`
+        <div class="sheet-det">
+          <span>📷</span><span class="cam">${d.cam}</span><span class="time">${timeAgo(d.time)}</span>
+          <span class="conf ${d.conf>=90?'high':'med'}">${d.conf}%</span>
+        </div>
+      `).join(''):'<div style="padding:16px;text-align:center;color:var(--txt3);font-size:12px">No detections yet</div>'}
+      <div class="sheet-actions">
+        <div class="sheet-act primary">📍 Locate</div>
+        <div class="sheet-act">📋 Edit</div>
+        <div class="sheet-act">📤 Export</div>
+        <div class="sheet-act" style="color:var(--danger)">🗑 Remove</div>
+      </div>
+    </div>
+  `;
+  document.getElementById('sheet-overlay').classList.add('active');
+}
+
+// ── Add Watchlist Sheet ──
+function openAddWlSheet(){
+  const s=document.getElementById('sheet-content');
+  s.innerHTML=`
+    <div class="sheet-handle"></div>
+    <div class="sheet-header">
+      <div class="sheet-avatar" style="width:56px;height:56px;font-size:22px;background:var(--accent-g);color:var(--accent)">+</div>
+      <div><div class="sheet-name">Add to Watchlist</div><div class="sheet-sub">Face / NIK alert trigger</div></div>
+    </div>
+    <div class="sheet-body">
+      <div style="display:flex;gap:14px;margin-bottom:14px">
+        <div class="sf-photo">📷<span style="font-size:9px">Photo</span></div>
+        <div style="flex:1">
+          <div class="sf-group"><label class="sf-label">Full Name</label><input class="sf-input" placeholder="Enter full name"></div>
+          <div class="sf-group" style="margin-bottom:0"><label class="sf-label">NIK (16 digit)</label><input class="sf-input" placeholder="National ID number" maxlength="16" inputmode="numeric" style="font-family:var(--mono)"></div>
+        </div>
+      </div>
+      <div class="sf-row">
+        <div class="sf-group"><label class="sf-label">Category</label><select class="sf-select"><option>Wanted</option><option>Suspect</option><option>Person of Interest</option></select></div>
+        <div class="sf-group"><label class="sf-label">Priority</label><select class="sf-select"><option>High</option><option>Medium</option><option>Low</option></select></div>
+      </div>
+      <div class="sf-row">
+        <div class="sf-group"><label class="sf-label">Gender</label><select class="sf-select"><option>Male</option><option>Female</option></select></div>
+        <div class="sf-group"><label class="sf-label">Age</label><input class="sf-input" placeholder="e.g. 35" inputmode="numeric" type="number"></div>
+      </div>
+      <div class="sf-row">
+        <div class="sf-group"><label class="sf-label">Alias</label><input class="sf-input" placeholder="Nickname"></div>
+        <div class="sf-group"><label class="sf-label">Case Number</label><input class="sf-input" placeholder="LP/2026/..." style="font-family:var(--mono)"></div>
+      </div>
+      <div class="sf-group"><label class="sf-label">Tags</label><input class="sf-input" placeholder="armed, fraud, theft (comma separated)"></div>
+      <div class="sf-group"><label class="sf-label">Notes</label><textarea class="sf-textarea" placeholder="Additional information..."></textarea></div>
+
+      <div class="sheet-section">Alert Triggers</div>
+      <div style="display:flex;flex-direction:column;gap:2px">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0"><span style="font-size:12px">🔔 Face Match Alert</span><button class="set-toggle on" onclick="this.classList.toggle('on')"></button></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0"><span style="font-size:12px">🪪 NIK Match Alert</span><button class="set-toggle on" onclick="this.classList.toggle('on')"></button></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0"><span style="font-size:12px">🔊 Sound on Detection</span><button class="set-toggle on" onclick="this.classList.toggle('on')"></button></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0"><span style="font-size:12px">📱 Push Notification</span><button class="set-toggle on" onclick="this.classList.toggle('on')"></button></div>
+      </div>
+
+      <div class="sf-note">When this person's <strong>face</strong> or <strong>NIK</strong> is detected by any camera, the system will generate a <strong style="color:var(--danger)">CRITICAL ALERT</strong> with location, camera ID, and timestamp.</div>
+
+      <button class="sf-submit primary" onclick="addWlConfirm()">Add to Watchlist</button>
+      <button class="sf-submit secondary" onclick="closeSheet()">Cancel</button>
+    </div>
+  `;
+  document.getElementById('sheet-overlay').classList.add('active');
+}
+function addWlConfirm(){
+  closeSheet();
+  showToast({type:'info',text:'✅ Person added to watchlist — alerts active',time:Date.now()});
+}
+
+// ── Mobile feed fullscreen ──
+let mFsInterval=null;
+function openMobileFs(id){
+  const d=DEVICES.find(x=>x.id===id);if(!d)return;
+  const el=document.createElement('div');el.className='m-fs';el.id='m-fs-overlay';
+  el.innerHTML=`
+    <div class="m-fs-header">
+      <div class="m-fs-name"><span class="rec"></span>${d.name}</div>
+      <button class="m-fs-close" onclick="closeMobileFs()">✕</button>
+    </div>
+    <div class="m-fs-body">
+      <canvas id="mfs-canvas"></canvas>
+      <div class="m-fs-bar">
+        <div class="m-fs-info"><span>${ICONS[d.type]} ${d.type.toUpperCase()} · ${d.zone} · ${d.quality}</span><br><span id="mfs-time"></span></div>
+        <div class="m-fs-actions">
+          <button class="m-fs-btn">📸</button>
+          <button class="m-fs-btn">🔊</button>
+          <button class="m-fs-btn" onclick="closeMobileFs();openDeviceSheet('${d.id}')">ℹ️</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(el);
+  const cv=document.getElementById('mfs-canvas');
+  drawNoise(cv);
+  function tick(){
+    drawNoise(cv);
+    const n=new Date();
+    const t=document.getElementById('mfs-time');
+    if(t) t.textContent=String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0')+':'+String(n.getSeconds()).padStart(2,'0');
+  }
+  tick();
+  mFsInterval=setInterval(tick,250);
+}
+function closeMobileFs(){
+  if(mFsInterval){clearInterval(mFsInterval);mFsInterval=null}
+  const el=document.getElementById('m-fs-overlay');
+  if(el)el.remove();
+}
+</script>
+</body>
+</html>
