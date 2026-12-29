@@ -4,6 +4,9 @@ Dashboard web pengawasan bergaya *tactical command center* dengan tema dark mode
 
 ## Fitur Utama
 
+<img width="1366" height="726" alt="image" src="https://github.com/user-attachments/assets/10db36e4-9c7a-40c4-9655-3750b30a0c8e" />
+
+
 - **OPS CENTER**: Peta interaktif (Leaflet, dark basemap & citra satelit) dengan marker perangkat berwarna sesuai tipe (CCTV, Bodycam, Drone, Alarm), pop-up detail, dan mode **Live Feed** (grid 2×2 / 3×3 / 4×4).
 - **Device Directory**: Filter kategori (`ALL`, `CCTV`, `BODYCAM`, `DRONE`, `ALARM`), pencarian, status online/offline/standby/patrol, indikator baterai & sinyal; klik perangkat memfokuskan peta.
 - **System Overview & Alerts**: Statistik aktif/offline/alert, gauge baterai rata-rata, breakdown zona (Perimeter, Interior, Mobile, Aerial), daftar alert real-time, dan banner `WARNING` / `CRITICAL ALERT`.
