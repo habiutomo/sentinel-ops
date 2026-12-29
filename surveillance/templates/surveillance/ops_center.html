@@ -1,0 +1,284 @@
+{% load static %}<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>OPS CENTER • SENTINEL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="{% static 'surveillance/css/ops.css' %}?v=20260412">
+</head>
+<body>
+<div class="ops-app" id="ops-app">
+  <header class="ops-topbar">
+    <div class="ops-brand">
+      <div class="ops-brand-mark">
+        <svg viewBox="0 0 32 32" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="16" cy="16" r="9"/><circle cx="16" cy="16" r="3" fill="#10b981" stroke="none"/><path d="M16 3v3M16 26v3M3 16h3M26 16h3" stroke-linecap="round"/></svg>
+      </div>
+      <div class="ops-brand-text">
+        <span class="ops-brand-name">SENTINEL</span>
+        <span class="ops-brand-sub">Security Operations Center</span>
+      </div>
+    </div>
+
+    <nav class="ops-nav" aria-label="Main navigation">
+      <a class="ops-nav-link active" href="{% url 'surveillance:dashboard' %}">OPS CENTER</a>
+      <a class="ops-nav-link" href="{% url 'surveillance:playback' %}">PLAYBACK</a>
+      <a class="ops-nav-link" href="{% url 'surveillance:analytics' %}">ANALYTICS</a>
+      <a class="ops-nav-link" href="{% url 'surveillance:cameras' %}">DEVICES</a>
+      <a class="ops-nav-link" href="{% url 'surveillance:settings' %}">SETTINGS</a>
+    </nav>
+
+    <div class="ops-topbar-right">
+      <div class="ops-status-pill" id="sys-pill">
+        <span class="ops-status-dot"></span>
+        <span>SYSTEM OPERATIONAL</span>
+      </div>
+      <div class="ops-clock-wrap">
+        <span class="ops-clock-label">LOCAL TIME</span>
+        <span class="ops-clock" id="ops-clock">--:--:--</span>
+      </div>
+      <div class="ops-user">
+        <div class="ops-user-avatar">{{ user.first_name|default:user.username|slice:":1"|upper }}</div>
+        <div class="ops-user-meta">
+          <span class="ops-user-name">{{ user.get_full_name|default:user.username }}</span>
+          <span class="ops-user-role">{{ user.get_role_display }}</span>
+        </div>
+        <form method="post" action="{% url 'surveillance:logout' %}" class="ops-logout-form">
+          {% csrf_token %}
+          <button type="submit" class="ops-icon-btn" title="Keluar">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 8l4 4-4 4M19 12H9"/></svg>
+          </button>
+        </form>
+      </div>
+    </div>
+  </header>
+
+  <div class="ops-main">
+    <!-- LEFT SIDEBAR -->
+    <aside class="ops-left">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">Device & Unit Directory</div>
+          <div class="panel-sub" id="device-count-label">{{ total_cameras }} devices registered</div>
+        </div>
+        <span class="panel-count" id="visible-count">{{ total_cameras }}</span>
+      </div>
+
+      <div class="ops-filter-row" id="type-filters">
+        <button class="filter-chip active" data-filter="all">ALL</button>
+        <button class="filter-chip" data-filter="cctv"><span class="chip-dot dot-cctv"></span>CCTV</button>
+        <button class="filter-chip" data-filter="bodycam"><span class="chip-dot dot-bodycam"></span>BODYCAM</button>
+        <button class="filter-chip" data-filter="drone"><span class="chip-dot dot-drone"></span>DRONE</button>
+        <button class="filter-chip" data-filter="alarm"><span class="chip-dot dot-alarm"></span>ALARM</button>
+      </div>
+
+      <div class="ops-search-wrap">
+        <svg class="ops-search-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input type="text" id="device-search" class="ops-search" placeholder="Cari perangkat atau petugas...">
+      </div>
+
+      <div class="device-list" id="device-list">
+        <!-- rendered by JS -->
+      </div>
+
+      <div class="ops-left-foot">
+        <div class="ops-left-foot-row"><span class="dot-live"></span><span>Live telemetry synced</span></div>
+        <span class="ops-left-foot-time" id="left-foot-time">--:--:--</span>
+      </div>
+    </aside>
+
+    <!-- CENTER -->
+    <section class="ops-center">
+      <div class="ops-center-top">
+        <div class="ops-view-switch">
+          <button class="view-tab active" data-view="map" id="tab-map">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>
+            MAP VIEW
+          </button>
+          <button class="view-tab" data-view="feed" id="tab-feed">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            LIVE FEED
+          </button>
+        </div>
+        <div class="ops-center-meta">
+          <span class="meta-pill" id="active-feed-pill"><span class="dot-live"></span><span id="active-feed-count">{{ active_count }}</span> ACTIVE</span>
+          <span class="meta-pill muted-pill" id="map-scope-label">WILAYAH INDONESIA</span>
+          <span class="meta-pill muted-pill" id="map-mode-label">PETA JALAN</span>
+        </div>
+      </div>
+
+      <div class="ops-view ops-view-map" id="view-map">
+        <div id="ops-map"></div>
+        <div class="map-controls">
+          <button class="map-ctrl-btn active" id="btn-dark-map" title="Peta Jalan">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></svg>
+            <span>Peta Jalan</span>
+          </button>
+          <button class="map-ctrl-btn" id="btn-sat-map" title="Satelit">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg>
+            <span>Satelit</span>
+          </button>
+          <button class="map-ctrl-btn" id="btn-fit-map" title="Tampilkan seluruh Indonesia">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 8V5h3M21 8V5h-3M3 16v3h3M21 16v3h-3"/><circle cx="12" cy="12" r="2"/></svg>
+            <span>Fit Indonesia</span>
+          </button>
+        </div>
+        <div class="map-legend">
+          <span class="legend-item"><span class="legend-dot" style="background:#3b82f6"></span>CCTV</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#f59e0b"></span>Bodycam</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#10b981"></span>Drone</span>
+          <span class="legend-item"><span class="legend-dot" style="background:#ef4444"></span>Alarm</span>
+        </div>
+        <div class="map-detail-card" id="map-detail-card" hidden>
+          <div class="mdc-head">
+            <div>
+              <div class="mdc-type" id="mdc-type">CCTV</div>
+              <div class="mdc-name" id="mdc-name">-</div>
+            </div>
+            <button class="mdc-close" id="mdc-close" aria-label="Tutup">×</button>
+          </div>
+          <div class="mdc-grid">
+            <div class="mdc-item"><span class="mdc-label">Status</span><span class="mdc-value" id="mdc-status">-</span></div>
+            <div class="mdc-item"><span class="mdc-label">Zona</span><span class="mdc-value" id="mdc-zone">-</span></div>
+            <div class="mdc-item"><span class="mdc-label">Battery / Signal</span><span class="mdc-value" id="mdc-power">-</span></div>
+            <div class="mdc-item"><span class="mdc-label">Koordinat</span><span class="mdc-value mono" id="mdc-coord">-</span></div>
+          </div>
+          <div class="mdc-actions">
+            <button class="btn-primary-sm" id="mdc-view-feed">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="5,3 19,12 5,21"/></svg>
+              View Feed
+            </button>
+            <a class="btn-ghost-sm" id="mdc-open-detail" href="#">Detail</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="ops-view ops-view-feed" id="view-feed" style="display:none;">
+        <div class="feed-toolbar">
+          <div class="feed-toolbar-left">
+            <span class="feed-title">LIVE CAMERA GRID</span>
+            <span class="feed-sub" id="feed-sub">Showing active feeds</span>
+          </div>
+          <div class="feed-layout-switch">
+            <button class="grid-btn" data-grid="2">2x2</button>
+            <button class="grid-btn active" data-grid="3">3x3</button>
+            <button class="grid-btn" data-grid="4">4x4</button>
+          </div>
+        </div>
+        <div class="feed-grid grid-3" id="feed-grid">
+          <!-- rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT SIDEBAR -->
+    <aside class="ops-right">
+      <div class="alert-banner" id="alert-banner" style="display:none;">
+        <div class="alert-banner-icon" id="alert-banner-icon">!</div>
+        <div class="alert-banner-body">
+          <div class="alert-banner-title" id="alert-banner-title">WARNING</div>
+          <div class="alert-banner-msg" id="alert-banner-msg">-</div>
+        </div>
+        <button class="alert-banner-close" id="alert-banner-close">×</button>
+      </div>
+
+      <div class="panel-block">
+        <div class="panel-head">
+          <div class="panel-title">System Overview</div>
+          <span class="panel-live"><span class="dot-live"></span>LIVE</span>
+        </div>
+        <div class="overview-stats">
+          <div class="ov-stat">
+            <div class="ov-stat-value ov-green" id="stat-active">{{ active_count }}</div>
+            <div class="ov-stat-label">ACTIVE</div>
+          </div>
+          <div class="ov-stat">
+            <div class="ov-stat-value ov-red" id="stat-offline">{{ offline_count }}</div>
+            <div class="ov-stat-label">OFFLINE</div>
+          </div>
+          <div class="ov-stat">
+            <div class="ov-stat-value ov-amber" id="stat-alerts">{{ pending_events_count_total }}</div>
+            <div class="ov-stat-label">TOTAL ALERTS</div>
+          </div>
+        </div>
+        <div class="battery-row">
+          <div class="battery-gauge">
+            <svg viewBox="0 0 72 72" class="gauge-svg">
+              <circle cx="36" cy="36" r="30" class="gauge-bg"/>
+              <circle cx="36" cy="36" r="30" class="gauge-fg" id="battery-ring" style="stroke-dasharray: 188.5; stroke-dashoffset: 52.8;"/>
+            </svg>
+            <div class="gauge-center">
+              <span class="gauge-value" id="battery-value">{{ avg_battery }}%</span>
+            </div>
+          </div>
+          <div class="battery-meta">
+            <div class="battery-title">AVG BATTERY</div>
+            <div class="battery-sub">Across mobile & aerial units</div>
+            <div class="battery-bar"><div class="battery-bar-fill" id="battery-bar-fill" style="width:{{ avg_battery }}%"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-block panel-block-alerts">
+        <div class="panel-head">
+          <div class="panel-title">Alerts</div>
+          <span class="panel-count amber" id="alert-count">{{ pending_events_count_total }}</span>
+        </div>
+        <div class="alert-list" id="alert-list">
+          {% for ev in recent_events %}
+          <div class="alert-item sev-{{ ev.severity }}" data-event-id="{{ ev.pk }}">
+            <span class="alert-sev-dot"></span>
+            <div class="alert-body">
+              <div class="alert-msg">{{ ev.message }}</div>
+              <div class="alert-meta">
+                <span class="alert-sev-label">{{ ev.get_severity_display|upper }}</span>
+                <span class="alert-time">{{ ev.occurred_at|date:"H:i:s" }}</span>
+              </div>
+            </div>
+          </div>
+          {% empty %}
+          <div class="alert-empty" id="alert-empty">No active alerts.</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="panel-block">
+        <div class="panel-head">
+          <div class="panel-title">Zone Breakdown</div>
+        </div>
+        <div class="zone-list" id="zone-list">
+          <div class="zone-row"><div class="zone-top"><span class="zone-name">Perimeter</span><span class="zone-val" id="zone-perimeter">0</span></div><div class="zone-bar"><div class="zone-bar-fill bar-cyan" id="zone-bar-perimeter" style="width:0%"></div></div></div>
+          <div class="zone-row"><div class="zone-top"><span class="zone-name">Interior</span><span class="zone-val" id="zone-interior">0</span></div><div class="zone-bar"><div class="zone-bar-fill bar-blue" id="zone-bar-interior" style="width:0%"></div></div></div>
+          <div class="zone-row"><div class="zone-top"><span class="zone-name">Mobile</span><span class="zone-val" id="zone-mobile">0</span></div><div class="zone-bar"><div class="zone-bar-fill bar-amber" id="zone-bar-mobile" style="width:0%"></div></div></div>
+          <div class="zone-row"><div class="zone-top"><span class="zone-name">Aerial</span><span class="zone-val" id="zone-aerial">0</span></div><div class="zone-bar"><div class="zone-bar-fill bar-green" id="zone-bar-aerial" style="width:0%"></div></div></div>
+        </div>
+      </div>
+
+      <div class="panel-block panel-block-streams">
+        <div class="panel-head">
+          <div class="panel-title">Active Stream</div>
+        </div>
+        <div class="active-stream-list" id="active-stream-list">
+          <!-- rendered by JS -->
+        </div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+{{ cameras_payload|json_script:"ops-cameras-data" }}
+{{ recent_events_payload|json_script:"ops-events-seed" }}
+<script>
+  window.OPS_CONFIG = {
+    stateUrl: "{{ ops_state_url }}",
+    snapshotBase: "/kamera/",
+  };
+</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="{% static 'surveillance/js/ops.js' %}?v=20260415"></script>
+</body>
+</html>

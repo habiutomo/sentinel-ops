@@ -1,0 +1,52 @@
+{% extends "surveillance/base.html" %}
+{% load static %}
+{% block title %}Live Monitor{% endblock %}
+{% block page_title %}Live Monitor{% endblock %}
+{% block page_sub %}<span class="page-sub">{{ cameras|length }} kamera aktif dari {{ camera_total }} terdaftar · status tersinkron otomatis</span>{% endblock %}
+
+{% block content %}
+<section class="panel live-panel">
+  <div class="live-toolbar">
+    <div class="toolbar-group">
+      <span class="toolbar-label">Tata Letak</span>
+      <div class="segmented" id="layout-switch" role="group" aria-label="Tata letak grid">
+        <button type="button" data-cols="1" title="1 kamera">1</button>
+        <button type="button" data-cols="2" title="2×2 kamera">4</button>
+        <button type="button" data-cols="3" class="active" title="3×3 kamera">9</button>
+        <button type="button" data-cols="4" title="4×4 kamera">16</button>
+      </div>
+    </div>
+    <div class="toolbar-group toolbar-right">
+      <span class="live-indicator"><span class="live-dot"></span> LIVE</span>
+      <button type="button" class="btn btn-ghost btn-sm" id="reload-all">
+        <svg viewBox="0 0 24 24" width="15" height="15"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg>
+        Muat Ulang Semua
+      </button>
+    </div>
+  </div>
+
+  {% if cameras %}
+  <div class="live-grid cols-3" id="live-grid"></div>
+  <div class="live-note">
+    <span>Klik dua kali pada tile untuk layar penuh.</span>
+    <span>Stream RTSP menampilkan snapshot berkala. Untuk video langsung, gunakan relay HLS/MJPEG (lihat README).</span>
+  </div>
+  {% else %}
+  <div class="empty-state big">
+    <svg viewBox="0 0 24 24" width="42" height="42"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.5 21 7.5v9l-5.5-3z"/></svg>
+    <h3>Belum ada kamera aktif</h3>
+    <p>Tambahkan kamera terlebih dahulu, lalu aktifkan opsi "Aktif dipantau".</p>
+    {% if user.can_operate %}<a href="{% url 'surveillance:camera_create' %}" class="btn btn-primary">Tambah Kamera</a>{% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block extra_js %}
+{% if cameras %}
+{{ cameras_payload|json_script:"cameras-data" }}
+<script src="{% static 'surveillance/vendor/hls.min.js' %}"></script>
+<script src="{% static 'surveillance/js/player.js' %}"></script>
+<script src="{% static 'surveillance/js/live.js' %}"></script>
+{% endif %}
+{% endblock %}

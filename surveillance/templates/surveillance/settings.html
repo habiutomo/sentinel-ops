@@ -1,0 +1,25 @@
+{% extends "surveillance/base.html" %}
+{% block title %}Settings{% endblock %}
+{% block page_title %}Settings{% endblock %}
+{% block page_sub %}<span class="page-sub">Konfigurasi akun & sistem</span>{% endblock %}
+{% block content %}
+<section class="panel">
+  <div class="panel-head"><h2 class="panel-title">Settings</h2></div>
+  <div style="padding:18px;display:grid;gap:12px;max-width:760px">
+    <div style="padding:14px;border:1px solid #223042;border-radius:10px;background:#0b1220">
+      <div style="font-weight:700;margin-bottom:6px">Profil Pengguna</div>
+      <div class="muted" style="margin-bottom:10px">Kelola informasi akun dan kata sandi.</div>
+      <a class="btn btn-primary btn-sm" href="{% url 'surveillance:profile' %}">Buka Profil</a>
+      <a class="btn btn-ghost btn-sm" href="{% url 'surveillance:password_change' %}">Ganti Sandi</a>
+    </div>
+    <div style="padding:14px;border:1px solid #223042;border-radius:10px;background:#0b1220">
+      <div style="font-weight:700;margin-bottom:6px">Manajemen Sistem</div>
+      <div class="muted" style="margin-bottom:10px">Perangkat, integrasi, pengguna, dan audit log.</div>
+      <a class="btn btn-ghost btn-sm" href="{% url 'surveillance:cameras' %}">Devices</a>
+      <a class="btn btn-ghost btn-sm" href="{% url 'surveillance:integrations' %}">Integrasi</a>
+      {% if user.is_admin_role %}<a class="btn btn-ghost btn-sm" href="{% url 'surveillance:users' %}">Pengguna</a>{% endif %}
+      {% if user.is_admin_role %}<a class="btn btn-ghost btn-sm" href="{% url 'surveillance:audit' %}">Audit Log</a>{% endif %}
+    </div>
+  </div>
+</section>
+{% endblock %}

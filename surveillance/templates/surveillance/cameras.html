@@ -1,0 +1,75 @@
+{% extends "surveillance/base.html" %}
+{% block title %}Kamera{% endblock %}
+{% block page_title %}Kamera{% endblock %}
+{% block page_sub %}<span class="page-sub">{{ total_cameras }} kamera terdaftar dalam sistem</span>{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <form method="get" class="filter-bar">
+    <input type="search" name="q" value="{{ q }}" class="form-input filter-input" placeholder="Cari nama, kode, atau lokasi…">
+    <select name="status" class="form-input form-select filter-select">
+      <option value="">Semua status</option>
+      {% for value, label in status_choices %}
+      <option value="{{ value }}" {% if status_filter == value %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit" class="btn btn-ghost">Terapkan</button>
+    {% if q or status_filter %}<a href="{% url 'surveillance:cameras' %}" class="btn btn-ghost">Reset</a>{% endif %}
+  </form>
+  {% if user.can_operate %}
+  <a href="{% url 'surveillance:camera_create' %}" class="btn btn-primary">
+    <svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 5v14M5 12h14"/></svg>
+    Tambah Kamera
+  </a>
+  {% endif %}
+</div>
+
+{% if cameras %}
+<div class="camera-grid">
+  {% for cam in cameras %}
+  <article class="camera-card">
+    <a href="{{ cam.get_absolute_url }}" class="camera-thumb" title="Buka {{ cam.name }}">
+      {% if cam.is_active and not cam.needs_relay and cam.stream_type != 'snapshot' or cam.is_demo %}
+      <img src="{% url 'surveillance:camera_snapshot' cam.pk %}" alt="Pratinjau {{ cam.name }}" loading="lazy" onerror="this.closest('.camera-thumb').classList.add('no-preview'); this.remove();">
+      {% else %}
+      <div class="camera-thumb-fallback">
+        <svg viewBox="0 0 24 24" width="34" height="34"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.5 21 7.5v9l-5.5-3z"/></svg>
+        <span>{{ cam.get_stream_type_display }}</span>
+      </div>
+      {% endif %}
+      <span class="camera-status-pill badge badge-{{ cam.status }}">{{ cam.get_status_display }}</span>
+    </a>
+    <div class="camera-card-body">
+      <div class="camera-card-top">
+        <span class="code-tag">{{ cam.code }}</span>
+        {% if not cam.is_active %}<span class="badge badge-neutral">Nonaktif</span>{% endif %}
+      </div>
+      <h3><a href="{{ cam.get_absolute_url }}">{{ cam.name }}</a></h3>
+      <p class="camera-loc">{{ cam.location }}</p>
+      <p class="camera-meta">{{ cam.get_stream_type_display }} · {% if cam.last_seen %}terakhir {{ cam.last_seen|date:"d/m H:i" }}{% else %}belum ada sinyal{% endif %}</p>
+    </div>
+    <div class="camera-card-foot">
+      <a href="{{ cam.get_absolute_url }}" class="btn btn-ghost btn-sm">Lihat</a>
+      <a href="{% url 'surveillance:playback' %}?camera={{ cam.pk }}" class="btn btn-ghost btn-sm">Playback</a>
+      {% if user.can_operate %}<a href="{% url 'surveillance:camera_update' cam.pk %}" class="btn btn-ghost btn-sm">Ubah</a>{% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</div>
+
+{% if is_paginated %}
+<nav class="pagination" aria-label="Navigasi halaman">
+  {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&q={{ q|urlencode }}&status={{ status_filter|urlencode }}" class="page-link">← Sebelumnya</a>{% endif %}
+  <span class="page-info">Halaman {{ page_obj.number }} dari {{ paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&q={{ q|urlencode }}&status={{ status_filter|urlencode }}" class="page-link">Berikutnya →</a>{% endif %}
+</nav>
+{% endif %}
+{% else %}
+<div class="panel"><div class="empty-state big">
+  <svg viewBox="0 0 24 24" width="42" height="42"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.5 21 7.5v9l-5.5-3z"/></svg>
+  <h3>Tidak ada kamera ditemukan</h3>
+  <p>{% if q or status_filter %}Coba ubah kata kunci atau filter status.{% else %}Mulai dengan mendaftarkan kamera pertama Anda.{% endif %}</p>
+  {% if user.can_operate %}<a href="{% url 'surveillance:camera_create' %}" class="btn btn-primary">Tambah Kamera</a>{% endif %}
+</div></div>
+{% endif %}
+{% endblock %}

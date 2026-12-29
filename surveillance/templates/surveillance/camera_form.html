@@ -1,0 +1,76 @@
+{% extends "surveillance/base.html" %}
+{% block title %}{{ form_title }}{% endblock %}
+{% block page_title %}{{ form_title }}{% endblock %}
+{% block page_sub %}<span class="page-sub">Konfigurasi sumber stream dan status pemantauan kamera</span>{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+  <a href="{% url 'surveillance:cameras' %}">Kamera</a><span>/</span><span>{% if camera %}{{ camera.code }}{% else %}Tambah{% endif %}</span>
+</div>
+
+<form method="post" class="panel form-panel" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-error-box">{{ form.non_field_errors }}</div>{% endif %}
+
+  <div class="form-grid">
+    <div class="field">
+      <label class="form-label" for="{{ form.name.id_for_label }}">Nama kamera</label>
+      {{ form.name }}
+      {% if form.name.errors %}<div class="form-error">{{ form.name.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label class="form-label" for="{{ form.code.id_for_label }}">Kode kamera</label>
+      {{ form.code }}
+      <div class="form-help">Unik, 2–32 karakter. Huruf, angka, tanda hubung, garis bawah. Contoh: CAM-01.</div>
+      {% if form.code.errors %}<div class="form-error">{{ form.code.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field field-full">
+      <label class="form-label" for="{{ form.location.id_for_label }}">Lokasi</label>
+      {{ form.location }}
+      {% if form.location.errors %}<div class="form-error">{{ form.location.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field field-full">
+      <label class="form-label" for="{{ form.stream_url.id_for_label }}">URL stream</label>
+      {{ form.stream_url }}
+      <div class="form-help">
+        HLS: <code>https://host/live/stream.m3u8</code> · MJPEG: <code>http://host/video.mjpg</code> ·
+        Snapshot: <code>http://host/snapshot.jpg</code> · RTSP: <code>rtsp://user:pass@host:554/stream1</code> ·
+        Demo lokal: <code>/demo/CAM-01/mjpeg/</code> atau <code>/demo/CAM-01/snapshot/</code>.
+      </div>
+      {% if form.stream_url.errors %}<div class="form-error">{{ form.stream_url.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label class="form-label" for="{{ form.stream_type.id_for_label }}">Tipe stream</label>
+      {{ form.stream_type }}
+      <div class="form-help">Menentukan cara player menampilkan gambar.</div>
+      {% if form.stream_type.errors %}<div class="form-error">{{ form.stream_type.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label class="form-label" for="{{ form.status.id_for_label }}">Status</label>
+      {{ form.status }}
+      <div class="form-help">Perubahan ke Offline/Online otomatis mencatat event.</div>
+      {% if form.status.errors %}<div class="form-error">{{ form.status.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label class="form-label" for="{{ form.snapshot_interval.id_for_label }}">Interval snapshot (detik)</label>
+      {{ form.snapshot_interval }}
+      <div class="form-help">Dipakai untuk tipe Snapshot/RTSP, minimal 2 detik.</div>
+      {% if form.snapshot_interval.errors %}<div class="form-error">{{ form.snapshot_interval.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field field-check">
+      <label class="check-label">{{ form.is_active }} <span>Aktif dipantau (tampil di Live Monitor)</span></label>
+      {% if form.is_active.errors %}<div class="form-error">{{ form.is_active.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field field-full">
+      <label class="form-label" for="{{ form.description.id_for_label }}">Keterangan</label>
+      {{ form.description }}
+      {% if form.description.errors %}<div class="form-error">{{ form.description.errors|striptags }}</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">{{ submit_label }}</button>
+    <a href="{% if camera %}{{ camera.get_absolute_url }}{% else %}{% url 'surveillance:cameras' %}{% endif %}" class="btn btn-ghost">Batal</a>
+  </div>
+</form>
+{% endblock %}

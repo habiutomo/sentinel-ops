@@ -1,0 +1,75 @@
+{% extends "surveillance/base.html" %}
+{% block title %}{{ form_title }}{% endblock %}
+{% block page_title %}{{ form_title }}{% endblock %}
+{% block page_sub %}<span class="page-sub">Data akun dan peran akses</span>{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+  <a href="{% url 'surveillance:users' %}">Pengguna</a><span>/</span><span>{% if is_create %}Tambah{% else %}{{ object.username }}{% endif %}</span>
+</div>
+
+<form method="post" class="panel form-panel" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-error-box">{{ form.non_field_errors }}</div>{% endif %}
+
+  <div class="form-grid">
+    <div class="field">
+      <label class="form-label" for="{{ form.username.id_for_label }}">Nama pengguna</label>
+      {{ form.username }}
+      {% if form.username.errors %}<div class="form-error">{{ form.username.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label class="form-label" for="{{ form.email.id_for_label }}">Email</label>
+      {{ form.email }}
+      {% if form.email.errors %}<div class="form-error">{{ form.email.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label class="form-label" for="{{ form.first_name.id_for_label }}">Nama depan</label>
+      {{ form.first_name }}
+      {% if form.first_name.errors %}<div class="form-error">{{ form.first_name.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label class="form-label" for="{{ form.last_name.id_for_label }}">Nama belakang</label>
+      {{ form.last_name }}
+      {% if form.last_name.errors %}<div class="form-error">{{ form.last_name.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label class="form-label" for="{{ form.role.id_for_label }}">Peran</label>
+      {{ form.role }}
+      {% if form.role.errors %}<div class="form-error">{{ form.role.errors|striptags }}</div>{% endif %}
+      {% if not is_create and object.pk == user.pk %}<div class="form-help">Anda tidak dapat menurunkan peran akun sendiri.</div>{% endif %}
+    </div>
+    <div class="field">
+      <label class="form-label" for="{{ form.jabatan.id_for_label }}">Jabatan / Unit</label>
+      {{ form.jabatan }}
+      {% if form.jabatan.errors %}<div class="form-error">{{ form.jabatan.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label class="form-label" for="{{ form.phone.id_for_label }}">Telepon</label>
+      {{ form.phone }}
+      {% if form.phone.errors %}<div class="form-error">{{ form.phone.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field field-check">
+      <label class="check-label">{{ form.is_active }} <span>Akun aktif (dapat masuk ke sistem)</span></label>
+      {% if form.is_active.errors %}<div class="form-error">{{ form.is_active.errors|striptags }}</div>{% endif %}
+    </div>
+
+    <div class="field">
+      <label class="form-label" for="{{ form.password1.id_for_label }}">{% if is_create %}Kata sandi{% else %}Kata sandi baru (opsional){% endif %}</label>
+      {{ form.password1 }}
+      {% if form.password1.errors %}<div class="form-error">{{ form.password1.errors|striptags }}</div>{% endif %}
+      {% if is_create %}<div class="form-help">Minimal 8 karakter, bukan kata sandi umum atau angka semua.</div>{% endif %}
+    </div>
+    <div class="field">
+      <label class="form-label" for="{{ form.password2.id_for_label }}">Ulangi kata sandi</label>
+      {{ form.password2 }}
+      {% if form.password2.errors %}<div class="form-error">{{ form.password2.errors|striptags }}</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">{{ submit_label }}</button>
+    <a href="{% url 'surveillance:users' %}" class="btn btn-ghost">Batal</a>
+  </div>
+</form>
+{% endblock %}

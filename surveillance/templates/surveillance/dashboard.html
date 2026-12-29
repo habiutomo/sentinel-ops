@@ -1,0 +1,107 @@
+{% extends "surveillance/base.html" %}
+{% load humanize %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_sub %}<span class="page-sub">Ringkasan operasi pengawasan · {{ now|date:"l, d F Y" }}</span>{% endblock %}
+
+{% block content %}
+<div class="stat-grid">
+  <div class="stat-card accent-cyan">
+    <div class="stat-top"><span class="stat-label">Kamera Online</span><span class="stat-ico"><svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.5 21 7.5v9l-5.5-3z"/></svg></span></div>
+    <div class="stat-value">{{ online_cameras }}<span class="stat-of">/ {{ total_cameras }}</span></div>
+    <div class="stat-sub">{{ active_cameras }} kamera aktif dipantau</div>
+  </div>
+  <div class="stat-card accent-red">
+    <div class="stat-top"><span class="stat-label">Event Terbuka</span><span class="stat-ico"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg></span></div>
+    <div class="stat-value">{{ pending_events }}</div>
+    <div class="stat-sub">{{ urgent_pending }} prioritas tinggi/kritis</div>
+  </div>
+  <div class="stat-card accent-green">
+    <div class="stat-top"><span class="stat-label">Rekaman Hari Ini</span><span class="stat-ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg></span></div>
+    <div class="stat-value">{{ recordings_today }}</div>
+    <div class="stat-sub">Total {{ recordings_total }} rekaman tersimpan</div>
+  </div>
+  <div class="stat-card accent-amber">
+    <div class="stat-top"><span class="stat-label">Penyimpanan Rekaman</span><span class="stat-ico"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span></div>
+    <div class="stat-value">{{ storage_bytes|filesizeformat }}</div>
+    <div class="stat-sub">{{ offline_cameras }} offline · {{ maintenance_cameras }} pemeliharaan</div>
+  </div>
+</div>
+
+<div class="dash-grid">
+  <section class="panel">
+    <div class="panel-head">
+      <h2 class="panel-title">Status Kamera</h2>
+      <a href="{% url 'surveillance:live' %}" class="btn btn-ghost btn-sm">Buka Live Monitor →</a>
+    </div>
+    <div class="cam-status-list">
+      {% for cam in cameras %}
+      <a class="cam-status-row" href="{{ cam.get_absolute_url }}">
+        <span class="status-dot dot-{{ cam.status }}"></span>
+        <span class="cam-status-main">
+          <span class="cam-status-name">{{ cam.name }}</span>
+          <span class="cam-status-meta">{{ cam.code }} · {{ cam.location }}</span>
+        </span>
+        <span class="cam-status-right">
+          <span class="badge badge-{{ cam.status }}">{{ cam.get_status_display }}</span>
+          <span class="cam-status-seen">{% if cam.last_seen %}terlihat {{ cam.last_seen|naturaltime }}{% else %}belum ada sinyal{% endif %}</span>
+        </span>
+      </a>
+      {% empty %}
+      <div class="empty-state">
+        <p>Belum ada kamera terdaftar.</p>
+        {% if user.can_operate %}<a class="btn btn-primary btn-sm" href="{% url 'surveillance:camera_create' %}">Tambah Kamera</a>{% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head">
+      <h2 class="panel-title">Event Terbaru</h2>
+      <a href="{% url 'surveillance:events' %}" class="btn btn-ghost btn-sm">Semua Event →</a>
+    </div>
+    <div class="event-feed">
+      {% for ev in recent_events %}
+      <div class="event-feed-item {% if not ev.acknowledged %}is-open{% endif %}">
+        <span class="sev-pill {{ ev.severity_css }}">{{ ev.get_severity_display }}</span>
+        <div class="event-feed-body">
+          <div class="event-feed-title">{{ ev.get_event_type_display }}{% if ev.camera %} · {{ ev.camera.name }}{% endif %}</div>
+          <div class="event-feed-msg">{{ ev.message|truncatechars:110 }}</div>
+          <div class="event-feed-meta">{{ ev.occurred_at|date:"d/m/Y H:i" }} · {% if ev.acknowledged %}Ditindaklanjuti{% else %}Terbuka{% endif %}</div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="empty-state"><p>Belum ada event tercatat.</p></div>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2 class="panel-title">Rekaman Terbaru</h2>
+    <a href="{% url 'surveillance:recordings' %}" class="btn btn-ghost btn-sm">Semua Rekaman →</a>
+  </div>
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Kamera</th><th>Judul</th><th>Mulai</th><th>Durasi</th><th>Ukuran</th><th>Sumber</th><th></th></tr></thead>
+      <tbody>
+        {% for rec in recent_recordings %}
+        <tr>
+          <td><span class="code-tag">{{ rec.camera.code }}</span> {{ rec.camera.name }}</td>
+          <td>{{ rec.display_title }}</td>
+          <td>{{ rec.started_at|date:"d/m/Y H:i:s" }}</td>
+          <td class="mono">{{ rec.duration_display }}</td>
+          <td class="mono">{{ rec.size_display }}</td>
+          <td><span class="badge badge-neutral">{{ rec.get_source_display }}</span></td>
+          <td class="td-right"><a class="btn btn-ghost btn-sm" href="{% url 'surveillance:playback' %}?camera={{ rec.camera_id }}&date={{ rec.started_at|date:'Y-m-d' }}">Playback</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7"><div class="empty-state"><p>Belum ada rekaman. Buka menu Rekaman untuk mengunggah berkas video.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

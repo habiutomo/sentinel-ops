@@ -1,0 +1,36 @@
+{% extends "surveillance/base.html" %}
+{% block title %}Analytics{% endblock %}
+{% block page_title %}Analytics{% endblock %}
+{% block page_sub %}<span class="page-sub">Ringkasan operasional perangkat dan insiden</span>{% endblock %}
+{% block content %}
+<div class="stat-grid">
+  <div class="stat-card accent-cyan"><div class="stat-top"><span class="stat-label">Total Devices</span></div><div class="stat-value">{{ total_cameras }}</div><div class="stat-sub">CCTV {{ cctv_count }} · Bodycam {{ bodycam_count }} · Drone {{ drone_count }} · Alarm {{ alarm_count }}</div></div>
+  <div class="stat-card accent-green"><div class="stat-top"><span class="stat-label">Online / Patrol</span></div><div class="stat-value">{{ online_count }}</div><div class="stat-sub">Patrol {{ patrol_count }} · Standby {{ standby_count }}</div></div>
+  <div class="stat-card accent-red"><div class="stat-top"><span class="stat-label">Offline</span></div><div class="stat-value">{{ offline_count }}</div><div class="stat-sub">Perangkat perlu perhatian</div></div>
+  <div class="stat-card accent-amber"><div class="stat-top"><span class="stat-label">Events</span></div><div class="stat-value">{{ open_events }}<span class="stat-of">/ {{ total_events }}</span></div><div class="stat-sub">{{ critical_events }} critical</div></div>
+</div>
+
+<div class="dash-grid">
+  <section class="panel">
+    <div class="panel-head"><h2 class="panel-title">By Zone</h2></div>
+    <div class="table-wrap"><table class="data"><thead><tr><th>Zone</th><th>Devices</th></tr></thead><tbody>
+      {% for row in by_zone %}<tr><td>{{ row.zone }}</td><td class="mono">{{ row.total }}</td></tr>{% empty %}<tr><td colspan="2" class="muted">No data.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2 class="panel-title">By Device Type</h2></div>
+    <div class="table-wrap"><table class="data"><thead><tr><th>Type</th><th>Total</th></tr></thead><tbody>
+      {% for row in by_type %}<tr><td style="text-transform:uppercase">{{ row.device_type }}</td><td class="mono">{{ row.total }}</td></tr>{% empty %}<tr><td colspan="2" class="muted">No data.</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+</div>
+
+<section class="panel">
+  <div class="panel-head"><h2 class="panel-title">Recent Events</h2><a class="btn btn-ghost btn-sm" href="{% url 'surveillance:events' %}">Open Events</a></div>
+  <div class="table-wrap"><table class="data"><thead><tr><th>Time</th><th>Severity</th><th>Device</th><th>Message</th></tr></thead><tbody>
+    {% for ev in recent_events %}
+    <tr><td class="mono">{{ ev.occurred_at|date:"d-m-Y H:i:s" }}</td><td><span class="sev-pill {{ ev.severity_css }}">{{ ev.get_severity_display }}</span></td><td>{{ ev.camera.name|default:"System" }}</td><td>{{ ev.message }}</td></tr>
+    {% empty %}<tr><td colspan="4" class="muted">No events.</td></tr>{% endfor %}
+  </tbody></table></div>
+</section>
+{% endblock %}

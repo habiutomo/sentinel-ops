@@ -1,0 +1,83 @@
+{% extends "surveillance/base.html" %}
+{% block title %}{{ form_title }}{% endblock %}
+{% block page_title %}{{ form_title }}{% endblock %}
+{% block page_sub %}<span class="page-sub">Hubungkan NVR, DVR, atau kamera IP dan buat kamera per channel</span>{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+  <a href="{% url 'surveillance:integrations' %}">Integrasi</a><span>/</span><span>{% if device %}{{ device.name }}{% else %}Tambah{% endif %}</span>
+</div>
+
+<form method="post" class="panel form-panel" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-error-box">{{ form.non_field_errors }}</div>{% endif %}
+
+  <div class="form-grid">
+    <div class="field">
+      <label class="form-label" for="{{ form.name.id_for_label }}">Nama perangkat</label>
+      {{ form.name }}
+      <div class="form-help">Contoh: NVR Gedung A.</div>
+      {% if form.name.errors %}<div class="form-error">{{ form.name.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label class="form-label" for="{{ form.vendor.id_for_label }}">Merek / protokol</label>
+      {{ form.vendor }}
+      <div class="form-help">Menentukan format URL stream yang dibuat.</div>
+      {% if form.vendor.errors %}<div class="form-error">{{ form.vendor.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label class="form-label" for="{{ form.host.id_for_label }}">Alamat IP / host</label>
+      {{ form.host }}
+      {% if form.host.errors %}<div class="form-error">{{ form.host.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label class="form-label" for="{{ form.port.id_for_label }}">Port</label>
+      {{ form.port }}
+      <div class="form-help">RTSP biasanya 554, HTTP/HLS 80, HTTPS 443.</div>
+      {% if form.port.errors %}<div class="form-error">{{ form.port.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label class="form-label" for="{{ form.username.id_for_label }}">Nama pengguna</label>
+      {{ form.username }}
+      {% if form.username.errors %}<div class="form-error">{{ form.username.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label class="form-label" for="{{ form.password.id_for_label }}">Kata sandi</label>
+      {{ form.password }}
+      <div class="form-help">Disimpan untuk menyusun URL stream kamera.</div>
+      {% if form.password.errors %}<div class="form-error">{{ form.password.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label class="form-label" for="{{ form.channel_count.id_for_label }}">Jumlah channel</label>
+      {{ form.channel_count }}
+      <div class="form-help">1–64 channel. Setiap channel menjadi satu kamera.</div>
+      {% if form.channel_count.errors %}<div class="form-error">{{ form.channel_count.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label class="form-label" for="{{ form.stream_type.id_for_label }}">Tipe stream</label>
+      {{ form.stream_type }}
+      {% if form.stream_type.errors %}<div class="form-error">{{ form.stream_type.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field field-full">
+      <label class="form-label" for="{{ form.location.id_for_label }}">Lokasi default kamera</label>
+      {{ form.location }}
+      <div class="form-help">Dipakai untuk semua kamera yang dibuat dari perangkat ini.</div>
+      {% if form.location.errors %}<div class="form-error">{{ form.location.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field field-check">
+      <label class="check-label">{{ form.create_channels }} <span>Buat kamera untuk setiap channel</span></label>
+      {% if form.create_channels.errors %}<div class="form-error">{{ form.create_channels.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field field-full">
+      <label class="form-label" for="{{ form.description.id_for_label }}">Keterangan</label>
+      {{ form.description }}
+      {% if form.description.errors %}<div class="form-error">{{ form.description.errors|striptags }}</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">{{ submit_label }}</button>
+    <a href="{% url 'surveillance:integrations' %}" class="btn btn-ghost">Batal</a>
+  </div>
+</form>
+{% endblock %}

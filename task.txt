@@ -1,0 +1,72 @@
+Buatkan aplikasi web dashboard **Security Operations Center (OPS CENTER)** bernama **"SENTINEL"** dengan tema **dark mode / tactical command center** yang modern, responsif, dan interaktif.
+
+### 1. Gaya Visual & Desain (UI/UX)
+- **Tema:** Dark mode futuristik bernuansa tactical/military-grade (`#0b0f14` untuk background utama, `#111821` untuk panel/card, border tipis `#1f2937`).
+- **Aksen Warna (Semantic Colors):**
+  - **System Operational / Drone / Online:** Hijau emerald (`#10b981`)
+  - **CCTV / Primary Action:** Biru cyan (`#3b82f6` / `#06b6d4`)
+  - **Bodycam / Warning Alert:** Kuning/Oranye amber (`#f59e0b`)
+  - **Alarm / Critical Alert:** Merah (`#ef4444`)
+- **Tipografi:** Font sans-serif modern & tegas (seperti *Inter* atau *JetBrains Mono* untuk angka, koordinat, dan timestamp).
+- **Efek:** Gunakan panel semi-transparan (subtle glassmorphism) untuk pop-up di atas peta dan indikator status yang menyala (glowing dot).
+
+---
+
+### 2. Struktur Layout Utama
+Gunakan layout 3 kolom penuh (`100vh`) dengan header di bagian atas:
+
+1. **Top Navigation Bar:**
+   - **Kiri:** Logo & nama brand **SENTINEL**.
+   - **Tengah:** Tab navigasi utama: `OPS CENTER` (aktif), `PLAYBACK`, `ANALYTICS`, `DEVICES`, `SETTINGS`.
+   - **Status Badge:** Indikator pil `● SYSTEM OPERATIONAL`.
+   - **Kanan:** Ikon pencarian/notif/profil pengguna, serta jam digital real-time dengan format `DD-MM-YYYY HH:mm:ss`.
+
+2. **Sidebar Kiri (Device & Unit Directory):**
+   - **Filter Kategori:** Tab tombol cepat `ALL`, `CCTV`, `BODYCAM`, `DRONE`, `ALARM`.
+   - **Search Bar:** Input untuk mencari nama perangkat atau petugas.
+   - **Daftar Perangkat (Scrollable):** Setiap item menampilkan ikon sesuai tipe, nama unit/lokasi, status (Online/Offline/Standby/Patrol), serta mini bar indikator baterai/sinyal.
+   - *Contoh data:*
+     - CCTV: Gate A - Main Entrance, Gate B - South Exit, Parking Lot East, Lobby - Reception, Server Room, Warehouse Bay 2.
+     - Bodycam: Officer Danu - Patrol, Officer Cipta - Guard Post, Officer Dani - Roving, Officer Adi - QR Duty.
+     - Drone: Drone Alpha - Patrol Route, Drone - Inspection North.
+     - Alarm: Alarm - Tech Room.
+   - Mengklik item di sidebar harus **memfokuskan peta** ke koordinat perangkat tersebut dan membuka pop-up detailnya.
+
+3. **Area Konten Utama (Tengah - Sub-tab OPS CENTER):**
+   - **Switcher Tampilan:** Tombol tab `MAP VIEW` dan `LIVE FEED`.
+   - **Mode 1: `MAP VIEW`**
+     - Peta interaktif berbasis **Leaflet** atau **Mapbox** dengan tema gelap (dark basemap), lengkap dengan tombol toggle untuk berpindah antara tampilan **Peta Vektor Gelap** dan **Citra Satelit**.
+     - Marker kustom berwarna sesuai tipe perangkat (Biru: CCTV, Oranye: Bodycam, Hijau: Drone, Ungu/Merah: Alarm).
+     - **Floating Pop-up Card** saat marker atau item sidebar diklik, menampilkan:
+       - Nama perangkat, Tipe, Status, Zona, Persentase Baterai/Sinyal, Koordinat (`Lat, Lng`).
+       - Tombol aksi **`View Feed`** untuk melihat siaran langsung.
+   - **Mode 2: `LIVE FEED`**
+     - Pilihan grid layout: `2×2`, `3×3`, dan `4×4`.
+     - Menampilkan kartu-kartu feed kamera gelap (placeholder noise/simulasi CCTV atau video stream) dengan label nama lokasi di pojok kiri atas dan status koneksi.
+
+4. **Sidebar Kanan (System Overview & Real-time Alerts):**
+   - **Toast/Banner Notifikasi Aktif** di bagian paling atas saat ada alert baru (`WARNING` berwarna kuning atau `CRITICAL ALERT` berwarna merah).
+   - **Panel `SYSTEM OVERVIEW`:**
+     - Statistik angka besar: `ACTIVE` (12), `OFFLINE` (2), `TOTAL ALERTS` (12).
+     - Gauge / progress ring untuk `AVG BATTERY` (misal: `72%`).
+   - **Panel `ALERTS` (Scrollable):**
+     - Daftar peringatan real-time dengan indikator warna tingkat keparahan, pesan singkat (contoh: *"Motion detected - Gate B"*, *"Drone returning to base - Drone Alpha"*, *"Intruder detected - Warehouse Bay 2"*, *"Storage 85% full - Server"*, *"Signal lost - Officer Dani"*), dan timestamp.
+   - **Panel Breakdown Armada/Zona:**
+     - Progress bar horizontal untuk kategori `Perimeter`, `Interior`, `Mobile`, dan `Aerial` beserta jumlah unitnya.
+   - **Panel `ACTIVE STREAM`:**
+     - Daftar ringkas feed kamera yang sedang aktif di bagian bawah kanan (Gate A, Gate B, Parking Lot East, Lobby - Reception).
+
+---
+
+### 3. Fitur Interaktif & Simulasi Data
+- Buat simulasi **real-time**:
+  - Alert baru dapat muncul secara berkala di sidebar kanan dan memicu banner `WARNING` / `CRITICAL ALERT`.
+  - Posisi drone/bodycam di peta dapat bergerak perlahan (opsional) atau status baterai/jam terus diperbarui.
+- Gunakan state management yang bersih agar sinkronisasi antara filter sidebar kiri, marker di peta, pop-up detail, dan panel statistik di kanan berjalan mulus.
+
+### 4. Rekomendasi Tech Stack
+- **Frontend:** React + TypeScript + Vite (atau Next.js)
+- **Styling:** Tailwind CSS
+- **Ikon:** Lucide React
+- **Peta:** Leaflet (`react-leaflet`) dengan tile layer gelap (CartoDB Dark Matter) & satelit (Esri World Imagery)
+- **Chart/Gauge:** Recharts atau SVG custom progress ring.

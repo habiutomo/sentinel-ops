@@ -1,0 +1,54 @@
+{% extends "surveillance/base.html" %}
+{% block title %}{{ form_title }}{% endblock %}
+{% block page_title %}{{ form_title }}{% endblock %}
+{% block page_sub %}<span class="page-sub">Catat kejadian yang teramati untuk ditindaklanjuti</span>{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+  <a href="{% url 'surveillance:events' %}">Event &amp; Insiden</a><span>/</span><span>Lapor</span>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="panel form-panel" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-error-box">{{ form.non_field_errors }}</div>{% endif %}
+
+  <div class="form-grid">
+    <div class="field">
+      <label class="form-label" for="{{ form.camera.id_for_label }}">Kamera (opsional)</label>
+      {{ form.camera }}
+      {% if form.camera.errors %}<div class="form-error">{{ form.camera.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label class="form-label" for="{{ form.occurred_at.id_for_label }}">Waktu kejadian</label>
+      {{ form.occurred_at }}
+      {% if form.occurred_at.errors %}<div class="form-error">{{ form.occurred_at.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label class="form-label" for="{{ form.event_type.id_for_label }}">Jenis event</label>
+      {{ form.event_type }}
+      {% if form.event_type.errors %}<div class="form-error">{{ form.event_type.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label class="form-label" for="{{ form.severity.id_for_label }}">Tingkat keparahan</label>
+      {{ form.severity }}
+      {% if form.severity.errors %}<div class="form-error">{{ form.severity.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field field-full">
+      <label class="form-label" for="{{ form.message.id_for_label }}">Keterangan</label>
+      {{ form.message }}
+      {% if form.message.errors %}<div class="form-error">{{ form.message.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field field-full">
+      <label class="form-label" for="{{ form.snapshot.id_for_label }}">Tangkapan layar (opsional)</label>
+      {{ form.snapshot }}
+      <div class="form-help">Gambar JPG/PNG maksimal 8 MB sebagai bukti pendukung.</div>
+      {% if form.snapshot.errors %}<div class="form-error">{{ form.snapshot.errors|striptags }}</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary">{{ submit_label }}</button>
+    <a href="{% url 'surveillance:events' %}" class="btn btn-ghost">Batal</a>
+  </div>
+</form>
+{% endblock %}

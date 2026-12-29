@@ -1,0 +1,19 @@
+{% extends "surveillance/base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="panel confirm-panel">
+  <div class="confirm-icon">
+    <svg viewBox="0 0 24 24" width="30" height="30"><path d="M4 7h16M9.5 7V4h5v3M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/></svg>
+  </div>
+  <h2>{{ title }}</h2>
+  <p>{{ message }}</p>
+  <p class="muted">Tindakan ini tidak dapat dibatalkan.</p>
+  <form method="post" class="confirm-actions">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">Ya, Hapus</button>
+    <a href="{{ cancel_url }}" class="btn btn-ghost">Batal</a>
+  </form>
+</div>
+{% endblock %}

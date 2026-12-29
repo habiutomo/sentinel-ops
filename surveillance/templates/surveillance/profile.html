@@ -1,0 +1,65 @@
+{% extends "surveillance/base.html" %}
+{% block title %}Profil{% endblock %}
+{% block page_title %}Profil Saya{% endblock %}
+{% block page_sub %}<span class="page-sub">Kelola informasi akun dan kata sandi</span>{% endblock %}
+
+{% block content %}
+<div class="profile-grid">
+  <section class="panel form-panel">
+    <div class="panel-head"><h2 class="panel-title">Informasi Akun</h2></div>
+    <div class="profile-id">
+      <div class="user-avatar lg">{{ user.first_name|default:user.username|slice:":1"|upper }}</div>
+      <div>
+        <strong>{{ user.get_full_name|default:user.username }}</strong>
+        <div class="profile-sub">@{{ user.username }} · <span class="role-pill role-{{ user.role }}">{{ user.get_role_display }}</span></div>
+      </div>
+    </div>
+    <form method="post" novalidate>
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="form-error-box">{{ form.non_field_errors }}</div>{% endif %}
+      <div class="form-grid">
+        <div class="field">
+          <label class="form-label" for="{{ form.first_name.id_for_label }}">Nama depan</label>{{ form.first_name }}
+          {% if form.first_name.errors %}<div class="form-error">{{ form.first_name.errors|striptags }}</div>{% endif %}
+        </div>
+        <div class="field">
+          <label class="form-label" for="{{ form.last_name.id_for_label }}">Nama belakang</label>{{ form.last_name }}
+          {% if form.last_name.errors %}<div class="form-error">{{ form.last_name.errors|striptags }}</div>{% endif %}
+        </div>
+        <div class="field">
+          <label class="form-label" for="{{ form.email.id_for_label }}">Email</label>{{ form.email }}
+          {% if form.email.errors %}<div class="form-error">{{ form.email.errors|striptags }}</div>{% endif %}
+        </div>
+        <div class="field">
+          <label class="form-label" for="{{ form.phone.id_for_label }}">Telepon</label>{{ form.phone }}
+          {% if form.phone.errors %}<div class="form-error">{{ form.phone.errors|striptags }}</div>{% endif %}
+        </div>
+        <div class="field field-full">
+          <label class="form-label" for="{{ form.jabatan.id_for_label }}">Jabatan / Unit</label>{{ form.jabatan }}
+          {% if form.jabatan.errors %}<div class="form-error">{{ form.jabatan.errors|striptags }}</div>{% endif %}
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Simpan Profil</button>
+        <a href="{% url 'surveillance:password_change' %}" class="btn btn-ghost">Ubah Kata Sandi</a>
+      </div>
+    </form>
+  </section>
+
+  <aside class="panel">
+    <div class="panel-head"><h2 class="panel-title">Aktivitas Terakhir Saya</h2></div>
+    <div class="event-feed">
+      {% for log in recent_logs %}
+      <div class="event-feed-item">
+        <div class="event-feed-body">
+          <div class="event-feed-title"><span class="badge badge-neutral mono">{{ log.action }}</span> {{ log.target|default:"-" }}</div>
+          <div class="event-feed-meta">{{ log.created_at|date:"d/m/Y H:i:s" }} · {{ log.ip_address|default:"-" }}</div>
+        </div>
+      </div>
+      {% empty %}
+      <div class="empty-state"><p>Belum ada aktivitas tercatat.</p></div>
+      {% endfor %}
+    </div>
+  </aside>
+</div>
+{% endblock %}

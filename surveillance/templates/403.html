@@ -1,0 +1,11 @@
+{% extends "surveillance/base.html" %}
+{% block title %}Akses Ditolak{% endblock %}
+{% block page_title %}Akses Ditolak{% endblock %}
+{% block content %}
+<div class="panel error-panel">
+  <div class="error-code">403</div>
+  <h2>Anda tidak memiliki izin untuk halaman ini.</h2>
+  <p>Peran akun Anda tidak mencukupi. Hubungi administrator bila Anda memerlukan akses.</p>
+  <a href="{% url 'surveillance:dashboard' %}" class="btn btn-primary">Kembali ke Dashboard</a>
+</div>
+{% endblock %}

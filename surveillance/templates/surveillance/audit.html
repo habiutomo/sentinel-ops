@@ -1,0 +1,47 @@
+{% extends "surveillance/base.html" %}
+{% block title %}Audit Log{% endblock %}
+{% block page_title %}Audit Log{% endblock %}
+{% block page_sub %}<span class="page-sub">Jejak aktivitas pengguna dalam sistem</span>{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <form method="get" class="filter-bar">
+    <input type="search" name="q" value="{{ q }}" class="form-input filter-input" placeholder="Cari pengguna, objek, detail…">
+    <select name="action" class="form-input form-select filter-select">
+      <option value="">Semua aksi</option>
+      {% for act in actions %}<option value="{{ act }}" {% if action_filter == act %}selected{% endif %}>{{ act }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn btn-ghost">Terapkan</button>
+    {% if q or action_filter %}<a href="{% url 'surveillance:audit' %}" class="btn btn-ghost">Reset</a>{% endif %}
+  </form>
+</div>
+
+<section class="panel">
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Waktu</th><th>Pengguna</th><th>Aksi</th><th>Objek</th><th>Detail</th><th>Alamat IP</th></tr></thead>
+      <tbody>
+        {% for log in logs %}
+        <tr>
+          <td class="nowrap">{{ log.created_at|date:"d/m/Y H:i:s" }}</td>
+          <td><strong>{{ log.username }}</strong></td>
+          <td><span class="badge badge-neutral mono">{{ log.action }}</span></td>
+          <td>{{ log.target|default:"-" }}</td>
+          <td class="wrap-cell">{{ log.detail|default:"-" }}</td>
+          <td class="mono">{{ log.ip_address|default:"-" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6"><div class="empty-state"><p>Belum ada catatan audit sesuai filter.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if is_paginated %}
+  <nav class="pagination" aria-label="Navigasi halaman">
+    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&q={{ q|urlencode }}&action={{ action_filter|urlencode }}" class="page-link">← Sebelumnya</a>{% endif %}
+    <span class="page-info">Halaman {{ page_obj.number }} dari {{ paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&q={{ q|urlencode }}&action={{ action_filter|urlencode }}" class="page-link">Berikutnya →</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends "surveillance/base.html" %}
+{% block title %}Event & Insiden{% endblock %}
+{% block page_title %}Event &amp; Insiden{% endblock %}
+{% block page_sub %}<span class="page-sub">{{ open_count }} event terbuka · {{ total_found }} sesuai filter</span>{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <form method="get" class="filter-bar filter-bar-wrap">
+    <select name="camera" class="form-input form-select filter-select">
+      <option value="">Semua kamera</option>
+      {% for cam in cameras %}
+      <option value="{{ cam.pk }}" {% if camera_filter == cam.pk|stringformat:"s" %}selected{% endif %}>{{ cam.code }} — {{ cam.name }}</option>
+      {% endfor %}
+    </select>
+    <select name="type" class="form-input form-select filter-select">
+      <option value="">Semua jenis</option>
+      {% for value, label in type_choices %}<option value="{{ value }}" {% if type_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <select name="severity" class="form-input form-select filter-select">
+      <option value="">Semua tingkat</option>
+      {% for value, label in severity_choices %}<option value="{{ value }}" {% if severity_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <select name="status" class="form-input form-select filter-select">
+      <option value="">Semua status</option>
+      <option value="open" {% if status_filter == 'open' %}selected{% endif %}>Terbuka</option>
+      <option value="ack" {% if status_filter == 'ack' %}selected{% endif %}>Ditindaklanjuti</option>
+    </select>
+    <input type="date" name="date_from" value="{{ date_from }}" class="form-input filter-date" title="Dari tanggal">
+    <input type="date" name="date_to" value="{{ date_to }}" class="form-input filter-date" title="Sampai tanggal">
+    <input type="search" name="q" value="{{ q }}" class="form-input filter-input" placeholder="Cari pesan / kamera…">
+    <button type="submit" class="btn btn-ghost">Terapkan</button>
+    {% if camera_filter or type_filter or severity_filter or status_filter or q or date_from or date_to %}<a href="{% url 'surveillance:events' %}" class="btn btn-ghost">Reset</a>{% endif %}
+  </form>
+  <div class="action-group">
+    <a href="{% url 'surveillance:event_export' %}?{{ querystring }}" class="btn btn-ghost">
+      <svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></svg>
+      Ekspor CSV
+    </a>
+    {% if user.can_operate %}
+    <a href="{% url 'surveillance:event_create' %}" class="btn btn-primary">
+      <svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 5v14M5 12h14"/></svg>
+      Lapor Event
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+{% if user.can_operate and open_count %}
+<div class="bulk-bar">
+  <span>{{ open_count }} event belum ditindaklanjuti.</span>
+  <form method="post" action="{% url 'surveillance:event_ack_all' %}" data-confirm="Tandai semua event terbuka sebagai sudah ditindaklanjuti?">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button type="submit" class="btn btn-ghost btn-sm">Tandai Semua Selesai</button>
+  </form>
+</div>
+{% endif %}
+
+<section class="panel">
+  <div class="table-wrap">
+    <table class="data event-table">
+      <thead>
+        <tr><th>Waktu</th><th>Kamera</th><th>Jenis</th><th>Tingkat</th><th>Keterangan</th><th>Status</th><th class="td-right">Aksi</th></tr>
+      </thead>
+      <tbody>
+        {% for ev in events %}
+        <tr class="{% if not ev.acknowledged %}row-open{% endif %}">
+          <td class="nowrap">{{ ev.occurred_at|date:"d/m/Y H:i:s" }}</td>
+          <td>
+            {% if ev.camera %}<a href="{{ ev.camera.get_absolute_url }}" class="link-accent">{{ ev.camera.name }}</a><div class="cell-sub">{{ ev.camera.code }}</div>{% else %}<span class="muted">Umum</span>{% endif %}
+          </td>
+          <td><span class="type-pill {{ ev.type_css }}">{{ ev.get_event_type_display }}</span></td>
+          <td><span class="sev-pill {{ ev.severity_css }}">{{ ev.get_severity_display }}</span></td>
+          <td class="event-msg-cell">
+            <div class="event-msg">{{ ev.message|truncatechars:160 }}</div>
+            {% if ev.snapshot %}<a href="{% url 'surveillance:event_snapshot' ev.pk %}" target="_blank" rel="noopener" class="event-snap-link">Lihat tangkapan layar</a>{% endif %}
+            {% if ev.acknowledged %}<div class="cell-sub">Ditindaklanjuti {{ ev.acknowledged_at|date:"d/m/Y H:i" }}{% if ev.acknowledged_by %} oleh {{ ev.acknowledged_by.get_username }}{% endif %}</div>{% endif %}
+          </td>
+          <td>{% if ev.acknowledged %}<span class="badge badge-online">Selesai</span>{% else %}<span class="badge badge-offline">Terbuka</span>{% endif %}</td>
+          <td class="td-right">
+            {% if not ev.acknowledged and user.can_operate %}
+            <form method="post" action="{% url 'surveillance:event_ack' ev.pk %}" class="inline-form">
+              {% csrf_token %}
+              <input type="hidden" name="next" value="{{ request.get_full_path }}">
+              <button type="submit" class="btn btn-primary btn-sm">Tindak Lanjuti</button>
+            </form>
+            {% else %}
+            <span class="muted">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7"><div class="empty-state big">
+          <h3>Tidak ada event</h3>
+          <p>Event akan muncul saat kamera offline, terdeteksi gerakan, atau dilaporkan operator.</p>
+          {% if user.can_operate %}<a href="{% url 'surveillance:event_create' %}" class="btn btn-primary">Laporkan Event</a>{% endif %}
+        </div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if is_paginated %}
+  <nav class="pagination" aria-label="Navigasi halaman">
+    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}{% if querystring %}&{{ querystring }}{% endif %}" class="page-link">← Sebelumnya</a>{% endif %}
+    <span class="page-info">Halaman {{ page_obj.number }} dari {{ paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}{% if querystring %}&{{ querystring }}{% endif %}" class="page-link">Berikutnya →</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}

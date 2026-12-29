@@ -1,0 +1,46 @@
+{% extends "surveillance/base_auth.html" %}
+{% block title %}Masuk{% endblock %}
+{% block body %}
+<div class="auth-wrap">
+  <section class="auth-brand">
+    <div class="auth-logo">
+      <svg viewBox="0 0 32 32" width="34" height="34"><circle cx="16" cy="16" r="10" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="16" cy="16" r="3.6" fill="#ef4444"/><path d="M16 2v4M16 26v4M2 16h4M26 16h4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+      <span>SENTINEL</span>
+    </div>
+    <h1>Pusat Komando<br>Pengawasan Terpadu</h1>
+    <p>Monitor kamera secara langsung, tinjau rekaman dengan playback presisi, dan tanggapi setiap insiden dari satu layar.</p>
+    <ul class="auth-points">
+      <li><span></span>Live monitor multi-kamera dengan pemindaian status otomatis</li>
+      <li><span></span>Playback rekaman dengan timeline dan kontrol kecepatan</li>
+      <li><span></span>Pencatatan event, tindak lanjut, dan audit log aktivitas</li>
+    </ul>
+    <div class="auth-restricted">SISTEM INTERNAL · AKSES TERBATAS</div>
+  </section>
+
+  <section class="auth-panel">
+    <form method="post" class="auth-card" novalidate>
+      {% csrf_token %}
+      <h2>Masuk ke Sistem</h2>
+      <p class="auth-sub">Gunakan akun yang diberikan administrator.</p>
+
+      {% if form.non_field_errors %}
+      <div class="form-error-box">{{ form.non_field_errors|striptags }}</div>
+      {% endif %}
+
+      <div class="field">
+        <label class="form-label" for="{{ form.username.id_for_label }}">Nama pengguna</label>
+        {{ form.username }}
+        {% if form.username.errors %}<div class="form-error">{{ form.username.errors|striptags }}</div>{% endif %}
+      </div>
+      <div class="field">
+        <label class="form-label" for="{{ form.password.id_for_label }}">Kata sandi</label>
+        {{ form.password }}
+        {% if form.password.errors %}<div class="form-error">{{ form.password.errors|striptags }}</div>{% endif %}
+      </div>
+      <input type="hidden" name="next" value="{{ next }}">
+      <button type="submit" class="btn btn-primary btn-block">Masuk</button>
+      <p class="auth-foot">Lupa kata sandi? Hubungi administrator sistem.</p>
+    </form>
+  </section>
+</div>
+{% endblock %}

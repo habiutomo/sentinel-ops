@@ -1,0 +1,71 @@
+{% extends "surveillance/base.html" %}
+{% block title %}Pengguna{% endblock %}
+{% block page_title %}Manajemen Pengguna{% endblock %}
+{% block page_sub %}<span class="page-sub">Atur akun dan peran akses personel</span>{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <form method="get" class="filter-bar">
+    <input type="search" name="q" value="{{ q }}" class="form-input filter-input" placeholder="Cari nama, username, email…">
+    <select name="role" class="form-input form-select filter-select">
+      <option value="">Semua peran</option>
+      {% for value, label in role_choices %}<option value="{{ value }}" {% if role_filter == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="btn btn-ghost">Terapkan</button>
+    {% if q or role_filter %}<a href="{% url 'surveillance:users' %}" class="btn btn-ghost">Reset</a>{% endif %}
+  </form>
+  <a href="{% url 'surveillance:user_create' %}" class="btn btn-primary">
+    <svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 5v14M5 12h14"/></svg>
+    Tambah Pengguna
+  </a>
+</div>
+
+<section class="panel">
+  <div class="table-wrap">
+    <table class="data">
+      <thead><tr><th>Pengguna</th><th>Nama lengkap</th><th>Email</th><th>Peran</th><th>Status</th><th>Terakhir masuk</th><th class="td-right">Aksi</th></tr></thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>
+            <div class="user-cell">
+              <div class="user-avatar sm">{{ u.first_name|default:u.username|slice:":1"|upper }}</div>
+              <div><strong>{{ u.username }}</strong>{% if u.pk == user.pk %}<div class="cell-sub">Akun Anda</div>{% endif %}</div>
+            </div>
+          </td>
+          <td>{{ u.get_full_name|default:"-" }}{% if u.jabatan %}<div class="cell-sub">{{ u.jabatan }}</div>{% endif %}</td>
+          <td>{{ u.email|default:"-" }}</td>
+          <td><span class="role-pill role-{{ u.role }}">{{ u.get_role_display }}</span></td>
+          <td>{% if u.is_active %}<span class="badge badge-online">Aktif</span>{% else %}<span class="badge badge-offline">Nonaktif</span>{% endif %}</td>
+          <td class="nowrap">{{ u.last_login|date:"d/m/Y H:i"|default:"-" }}</td>
+          <td class="td-right">
+            <div class="row-actions">
+              <a class="btn btn-ghost btn-sm" href="{% url 'surveillance:user_update' u.pk %}">Ubah</a>
+              {% if u.pk != user.pk %}<a class="btn btn-danger-ghost btn-sm" href="{% url 'surveillance:user_delete' u.pk %}">Hapus</a>{% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7"><div class="empty-state"><p>Tidak ada pengguna sesuai filter.</p></div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if is_paginated %}
+  <nav class="pagination" aria-label="Navigasi halaman">
+    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&q={{ q|urlencode }}&role={{ role_filter }}" class="page-link">← Sebelumnya</a>{% endif %}
+    <span class="page-info">Halaman {{ page_obj.number }} dari {{ paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&q={{ q|urlencode }}&role={{ role_filter }}" class="page-link">Berikutnya →</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+
+<div class="panel role-help">
+  <h3>Keterangan peran</h3>
+  <div class="role-help-grid">
+    <div><span class="role-pill role-admin">Administrator</span><p>Akses penuh: kamera, rekaman, event, pengguna, audit log, dan penghapusan data.</p></div>
+    <div><span class="role-pill role-operator">Operator</span><p>Mengelola kamera, mengunggah rekaman, melaporkan dan menindaklanjuti event.</p></div>
+    <div><span class="role-pill role-viewer">Pengamat</span><p>Hanya melihat live monitor, playback, rekaman, dan event.</p></div>
+  </div>
+</div>
+{% endblock %}

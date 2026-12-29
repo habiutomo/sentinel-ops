@@ -1,0 +1,102 @@
+{% extends "surveillance/base.html" %}
+{% load static %}
+{% block title %}Playback{% endblock %}
+{% block page_title %}Playback Rekaman{% endblock %}
+{% block page_sub %}<span class="page-sub">Tinjau rekaman per kamera dan tanggal dengan timeline kejadian</span>{% endblock %}
+
+{% block content %}
+<form method="get" class="panel pb-filter" id="playback-filter">
+  <div class="field">
+    <label class="form-label" for="pb-camera">Kamera</label>
+    <select name="camera" id="pb-camera" class="form-input form-select">
+      <option value="">Semua kamera</option>
+      {% for cam in cameras %}
+      <option value="{{ cam.pk }}" {% if selected_camera_id == cam.pk|stringformat:"s" %}selected{% endif %}>{{ cam.code }} — {{ cam.name }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label class="form-label" for="pb-date">Tanggal</label>
+    <input type="date" name="date" id="pb-date" value="{{ selected_date|date:'Y-m-d' }}" class="form-input" max="{{ today_iso }}">
+  </div>
+  <div class="pb-filter-actions">
+    <button type="submit" class="btn btn-primary">Tampilkan</button>
+    <a href="?camera={{ selected_camera_id }}&date={{ today_iso }}" class="btn btn-ghost {% if is_today %}is-active{% endif %}">Hari Ini</a>
+    <a href="?camera={{ selected_camera_id }}&date={{ yesterday_iso }}" class="btn btn-ghost">Kemarin</a>
+  </div>
+</form>
+
+<div class="pb-layout">
+  <section class="panel pb-main">
+    <div class="pb-stage">
+      <video id="pb-video" class="pb-video" controls playsinline preload="metadata" poster=""></video>
+      <div class="pb-empty" id="pb-empty">
+        <svg viewBox="0 0 24 24" width="46" height="46"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z"/></svg>
+        <h3>Belum ada rekaman dipilih</h3>
+        <p>Pilih rekaman pada daftar atau blok timeline di bawah untuk mulai memutar.</p>
+      </div>
+      <div class="pb-error" id="pb-error" hidden>
+        <strong>Rekaman tidak dapat diputar.</strong>
+        <span id="pb-error-msg">Berkas mungkin hilang atau formatnya tidak didukung browser.</span>
+      </div>
+    </div>
+
+    <div class="pb-nowplaying">
+      <div class="pb-np-info">
+        <span class="pb-np-label" id="pb-np-camera">—</span>
+        <strong id="pb-np-title">Tidak ada rekaman aktif</strong>
+        <span class="pb-np-meta" id="pb-np-meta"></span>
+      </div>
+      <div class="pb-np-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="pb-prev" title="Rekaman sebelumnya (←)">◀ Sebelumnya</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="pb-next" title="Rekaman berikutnya (→)">Berikutnya ▶</button>
+        <label class="pb-speed">Kecepatan
+          <select id="pb-speed" class="form-input form-select form-select-sm">
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+            <option value="4">4×</option>
+          </select>
+        </label>
+        <a href="#" class="btn btn-ghost btn-sm" id="pb-download" download>Unduh</a>
+        <button type="button" class="btn btn-ghost btn-sm" id="pb-fullscreen">Layar Penuh</button>
+      </div>
+    </div>
+
+    <div class="timeline-wrap">
+      <div class="timeline-head">
+        <span class="timeline-date">{{ selected_date|date:"l, d F Y" }}</span>
+        <span class="timeline-legend"><i class="lg lg-rec"></i> Rekaman <i class="lg lg-play"></i> Sedang diputar</span>
+      </div>
+      <div class="timeline" id="pb-timeline">
+        <div class="timeline-track" id="pb-track"></div>
+        <div class="timeline-playhead" id="pb-playhead" hidden></div>
+      </div>
+      <div class="timeline-hours" id="pb-hours"></div>
+    </div>
+  </section>
+
+  <aside class="panel pb-side">
+    <div class="panel-head">
+      <h2 class="panel-title">Daftar Rekaman</h2>
+      <span class="count-pill">{{ total_recordings }} berkas</span>
+    </div>
+    <div class="pb-side-meta">
+      Total durasi: <strong id="pb-total-duration">{{ total_duration_seconds }}</strong> detik
+      <span class="dot-sep">·</span>
+      <a href="{% url 'surveillance:recording_upload' %}" class="link-accent" {% if not user.can_operate %}hidden{% endif %}>+ Unggah rekaman</a>
+    </div>
+    <div class="playlist" id="pb-playlist"></div>
+    <div class="empty-state" id="pb-playlist-empty" {% if recordings %}hidden{% endif %}>
+      <p>Tidak ada rekaman pada tanggal ini{% if selected_camera %} untuk kamera yang dipilih{% endif %}.</p>
+      <p class="muted">Coba pilih tanggal lain atau kamera lain.</p>
+    </div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+{{ playback_items|json_script:"playback-data" }}
+<script src="{% static 'surveillance/js/playback.js' %}"></script>
+{% endblock %}

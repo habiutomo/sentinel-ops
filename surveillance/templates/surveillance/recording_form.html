@@ -1,0 +1,53 @@
+{% extends "surveillance/base.html" %}
+{% block title %}{{ form_title }}{% endblock %}
+{% block page_title %}{{ form_title }}{% endblock %}
+{% block page_sub %}<span class="page-sub">Unggah berkas video rekaman ke penyimpanan sistem</span>{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+  <a href="{% url 'surveillance:recordings' %}">Rekaman</a><span>/</span><span>Unggah</span>
+</div>
+
+<form method="post" enctype="multipart/form-data" class="panel form-panel" id="upload-form" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}<div class="form-error-box">{{ form.non_field_errors }}</div>{% endif %}
+
+  <div class="form-grid">
+    <div class="field">
+      <label class="form-label" for="{{ form.camera.id_for_label }}">Kamera</label>
+      {{ form.camera }}
+      {% if form.camera.errors %}<div class="form-error">{{ form.camera.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label class="form-label" for="{{ form.title.id_for_label }}">Judul rekaman</label>
+      {{ form.title }}
+      <div class="form-help">Opsional. Jika kosong, judul dibuat dari tanggal dan waktu mulai.</div>
+      {% if form.title.errors %}<div class="form-error">{{ form.title.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field field-full">
+      <label class="form-label" for="{{ form.file.id_for_label }}">Berkas video</label>
+      {{ form.file }}
+      <div class="form-help">Format yang didukung browser untuk playback: MP4 (H.264/AAC) dan WebM. Format lain (MKV, AVI, TS) dapat diunggah, tetapi mungkin perlu dikonversi agar bisa diputar.</div>
+      {% if form.file.errors %}<div class="form-error">{{ form.file.errors|striptags }}</div>{% endif %}
+      <div class="upload-progress" id="upload-progress" hidden><div class="upload-bar" id="upload-bar"></div><span id="upload-text">Mengunggah…</span></div>
+    </div>
+    <div class="field">
+      <label class="form-label" for="{{ form.started_at.id_for_label }}">Waktu mulai</label>
+      {{ form.started_at }}
+      <div class="form-help">Waktu awal rekaman direkam.</div>
+      {% if form.started_at.errors %}<div class="form-error">{{ form.started_at.errors|striptags }}</div>{% endif %}
+    </div>
+    <div class="field">
+      <label class="form-label" for="{{ form.ended_at.id_for_label }}">Waktu selesai (opsional)</label>
+      {{ form.ended_at }}
+      <div class="form-help">Kosongkan agar durasi dibaca otomatis dari berkas video.</div>
+      {% if form.ended_at.errors %}<div class="form-error">{{ form.ended_at.errors|striptags }}</div>{% endif %}
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <button type="submit" class="btn btn-primary" id="upload-submit">{{ submit_label }}</button>
+    <a href="{% url 'surveillance:recordings' %}" class="btn btn-ghost">Batal</a>
+  </div>
+</form>
+{% endblock %}

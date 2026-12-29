@@ -1,0 +1,71 @@
+{% extends "surveillance/base.html" %}
+{% block title %}Rekaman{% endblock %}
+{% block page_title %}Rekaman{% endblock %}
+{% block page_sub %}<span class="page-sub">{{ total_found }} rekaman sesuai filter</span>{% endblock %}
+
+{% block content %}
+<div class="page-actions">
+  <form method="get" class="filter-bar filter-bar-wrap">
+    <select name="camera" class="form-input form-select filter-select">
+      <option value="">Semua kamera</option>
+      {% for cam in cameras %}
+      <option value="{{ cam.pk }}" {% if camera_filter == cam.pk|stringformat:"s" %}selected{% endif %}>{{ cam.code }} — {{ cam.name }}</option>
+      {% endfor %}
+    </select>
+    <input type="date" name="date_from" value="{{ date_from }}" class="form-input filter-date" title="Dari tanggal">
+    <input type="date" name="date_to" value="{{ date_to }}" class="form-input filter-date" title="Sampai tanggal">
+    <input type="search" name="q" value="{{ q }}" class="form-input filter-input" placeholder="Cari judul / kamera…">
+    <button type="submit" class="btn btn-ghost">Terapkan</button>
+    {% if camera_filter or date_from or date_to or q %}<a href="{% url 'surveillance:recordings' %}" class="btn btn-ghost">Reset</a>{% endif %}
+  </form>
+  {% if user.can_operate %}
+  <a href="{% url 'surveillance:recording_upload' %}" class="btn btn-primary">
+    <svg viewBox="0 0 24 24" width="16" height="16"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg>
+    Unggah Rekaman
+  </a>
+  {% endif %}
+</div>
+
+<section class="panel">
+  <div class="table-wrap">
+    <table class="data">
+      <thead>
+        <tr><th>Kamera</th><th>Judul</th><th>Mulai</th><th>Durasi</th><th>Ukuran</th><th>Sumber</th><th>Diunggah oleh</th><th class="td-right">Aksi</th></tr>
+      </thead>
+      <tbody>
+        {% for rec in recordings %}
+        <tr>
+          <td><span class="code-tag">{{ rec.camera.code }}</span><div class="cell-sub">{{ rec.camera.name }}</div></td>
+          <td>{{ rec.display_title }}</td>
+          <td class="nowrap">{{ rec.started_at|date:"d/m/Y H:i:s" }}</td>
+          <td class="mono">{{ rec.duration_display }}</td>
+          <td class="mono">{{ rec.size_display }}</td>
+          <td><span class="badge {% if rec.source == 'auto' %}badge-online{% else %}badge-neutral{% endif %}">{{ rec.get_source_display }}</span></td>
+          <td>{{ rec.uploaded_by.get_username|default:"Sistem" }}</td>
+          <td class="td-right">
+            <div class="row-actions">
+              <a class="btn btn-primary btn-sm" href="{% url 'surveillance:playback' %}?camera={{ rec.camera_id }}&date={{ rec.started_at|date:'Y-m-d' }}#rec-{{ rec.pk }}">Putar</a>
+              <a class="btn btn-ghost btn-sm" href="{% url 'surveillance:recording_file' rec.pk %}?download=1">Unduh</a>
+              {% if user.can_operate %}<a class="btn btn-danger-ghost btn-sm" href="{% url 'surveillance:recording_delete' rec.pk %}">Hapus</a>{% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8"><div class="empty-state big">
+          <h3>Belum ada rekaman</h3>
+          <p>Rekaman dari perekam otomatis atau unggahan manual akan tampil di sini.</p>
+          {% if user.can_operate %}<a href="{% url 'surveillance:recording_upload' %}" class="btn btn-primary">Unggah Rekaman</a>{% endif %}
+        </div></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if is_paginated %}
+  <nav class="pagination" aria-label="Navigasi halaman">
+    {% if page_obj.has_previous %}<a href="?page={{ page_obj.previous_page_number }}&camera={{ camera_filter }}&date_from={{ date_from }}&date_to={{ date_to }}&q={{ q|urlencode }}" class="page-link">← Sebelumnya</a>{% endif %}
+    <span class="page-info">Halaman {{ page_obj.number }} dari {{ paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a href="?page={{ page_obj.next_page_number }}&camera={{ camera_filter }}&date_from={{ date_from }}&date_to={{ date_to }}&q={{ q|urlencode }}" class="page-link">Berikutnya →</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}
